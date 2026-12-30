@@ -2,6 +2,8 @@
 
 ## 0.9.0rc2 · Private release candidate
 
+- Use one workbench on port 8813 for both languages. Missing samples show setup instructions. Grasp replays check the recorded hand against the installed models.
+
 - Register trusted paths once with `manoify models use`. Both workbench entry points share settings. Optional downloads of RTMPose and MediaPipe check SHA-256 before installation.
 - Open the English workbench with `--lang en`. Fit the bundled 2D example directly or load the original palm photo from a user-provided FreiHAND evaluation ZIP.
 - Correct resized camera intrinsics for the legacy photo cache and document the two alignment conventions for the paired FreiHAND results.

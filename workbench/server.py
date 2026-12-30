@@ -10,6 +10,7 @@ import threading
 import time
 import traceback
 import webbrowser
+import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
@@ -73,17 +74,27 @@ def match_grasp(raw):
     return False
 
 
+def replay_side(path):
+    try:
+        with np.load(path, allow_pickle=False) as data:
+            side = str(data["side"].item())
+            return side if side in ("left", "right") else None
+    except (KeyError, OSError, ValueError, EOFError, zipfile.BadZipFile):
+        return None
+
+
 def grasp_gallery():
     return [
         {
             "key": key,
             "label": label,
+            "side": side,
             "refit": bool(grasp_inputs(key)),
             "cover": "data:image/jpeg;base64,"
             + base64.b64encode((GRASPS / f"{key}.jpg").read_bytes()).decode(),
         }
         for key, label in GRASP_LABELS.items()
-        if (GRASPS / f"{key}.npz").is_file() and (GRASPS / f"{key}.jpg").is_file()
+        if (GRASPS / f"{key}.jpg").is_file() and (side := replay_side(GRASPS / f"{key}.npz"))
     ]
 
 
@@ -309,7 +320,10 @@ class App(BaseHTTPRequestHandler):
                         "samples": [
                             i for i in range(len(SAMPLES)) if sample_path(i).is_file()
                         ],
-                        "clip": (CLIP / "hamer.npz").is_file(),
+                        "clip": all(
+                            (CLIP / name).is_file()
+                            for name in ("hamer.npz", "rows.json", "input.npy")
+                        ),
                         "hands": [
                             side
                             for side in ("left", "right")
@@ -496,7 +510,7 @@ class App(BaseHTTPRequestHandler):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--port", type=int, default=8776)
+    parser.add_argument("--port", type=int, default=8813)
     parser.add_argument("--open", action="store_true")
     parser.add_argument("--lang", choices=("en", "zh"), default="zh", help="Browser language")
     args = parser.parse_args()

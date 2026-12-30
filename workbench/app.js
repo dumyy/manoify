@@ -1242,6 +1242,14 @@ bind("examples", () => {
   if (busy) return;
   $("library").showModal();
 });
+bind("browseExamples", () => {
+  $("upload").close();
+  $("examples").click();
+});
+bind("ownMedia", () => {
+  $("library").close();
+  $("import").click();
+});
 bind("import", () => {
   stop();
   $("upload").showModal();
@@ -1623,23 +1631,72 @@ divider.onkeydown = (e) => {
     e.key === "Home" ? 50 : +divider.getAttribute("aria-valuenow") + (e.key === "ArrowLeft" ? -3 : 3),
   );
 };
-function rackSources() {
+function setupExamples(hasVideo) {
+  const rows = new Map();
+  const add = (id, title, description, steps) => {
+    if (!$(id).hidden) return;
+    const row = document.createElement("details");
+    const summary = document.createElement("summary");
+    summary.textContent = uiText(title);
+    const body = document.createElement("p");
+    body.textContent = uiText(description);
+    for (const step of steps.filter(Boolean)) {
+      const code = document.createElement("code");
+      code.textContent = step;
+      body.append(code);
+    }
+    row.append(summary, body);
+    $("setupRows").append(row);
+    rows.set(id, row);
+  };
+  const hand = !info.hands.length && "manoify models use mano ./models";
+  const left = !info.hands.includes("left") && "manoify models check mano --side left";
+  const right = !info.hands.includes("right") && "manoify models check mano --side right";
+  const rtm = !info.rgb && "manoify models install rtmpose";
+  const tracking = !info.detectors.length && "python -m pip install mediapipe\nmanoify models install mediapipe";
+  const drill = !info.videoSample && "workbench/grasp.mp4";
+  add("photoTitle", "单张照片 / FreiHAND", "使用右手模型和原始评测压缩包。导入自己的照片无需数据集。",
+    [hand, right, rtm, !info.samples.length && "manoify models use freihand ./FreiHAND_pub_v2_eval.zip"]);
+  add("gestureDemo", "手势近景 · 重新拟合", "在首帧框选手部。可直接导入自己的视频，手动框选无需检测器。",
+    [hand, !hasVideo && rtm, !info.gestureSample && "workbench/gesture/dance/dance.mp4"]);
+  add("videoDemo", "单目视频 · 电钻抓握", "自动跟踪、共享手型和时序拟合。示例需要检测器和视频姿态模型。",
+    [hand, left, !hasVideo && rtm, tracking, drill]);
+  add("graspLibrary", "手物回放 / DexYCB", "载入已准备的手物标注和同名预览图。回放无需重新预测接触点。",
+    [hand, info.graspGallery.some(item => item.side === "right") && right,
+      (!info.graspGallery.length || info.graspGallery.some(item => item.side === "left")) && left,
+      !info.graspGallery.length && "workbench/grasps/drill.npz + drill.jpg"]);
+  add("objectDemo", "电钻抓握 · 重新拟合", "需要匹配视频的物体几何、内参和逐帧位姿。接触防滑另需 TactoHand。",
+    [hand, left, rtm, tracking, drill, !info.objectSample && "MANOIFY_SAMPLE_OBJECT", !info.tactohand && "MANOIFY_TACTOHAND + ffprobe"]);
+  add("clip", "多视角序列", "使用同步图像、标定参数和已保存的 HaMeR 网格。需要预处理后的序列。",
+    [hand, right, !info.clip && "metric/scale41/s07_01/\nrows.json + input.npy + hamer.npz"]);
+  $("setupList").hidden = !rows.size;
+  return rows;
+}
+function rackSources(setup) {
   for (const [id, mark, label] of [
     ["gestureDemo", "nodes", uiText("手势")],
     ["videoDemo", "cam", uiText("视频")],
     [$("graspLibrary").hidden ? "objectDemo" : "graspLibrary", "contact", uiText("手物")],
     ["clip", "orbit", uiText("多机位")],
   ]) {
-    if ($(id).hidden) continue;
+    const missing = setup.get(id);
     const b = document.createElement("button");
-    b.title = id === "graspLibrary" ? uiText("手物抓握回放") : $(id).innerText.trim();
+    b.title = missing ? uiText("查看配置要求") : id === "graspLibrary" ? uiText("手物抓握回放") : $(id).innerText.trim();
     b.dataset.source = id;
     b.innerHTML = icon(mark) + label;
-    b.onclick = () => id === "graspLibrary" ? $("examples").click() : $(id).click();
+    b.classList.toggle("needsSetup", !!missing);
+    b.onclick = () => {
+      if (!missing && id !== "graspLibrary") return $(id).click();
+      $("examples").click();
+      if (missing) {
+        for (const row of setup.values()) row.open = row === missing;
+        missing.querySelector("summary").focus();
+        missing.scrollIntoView({block:"nearest"});
+      }
+    };
     $("rackVideos").append(b);
   }
-  document.querySelector(".rack").hidden =
-    !$("rackVideos").childElementCount && !$("rackPhotos").childElementCount;
+  document.querySelector(".rack").hidden = false;
 }
 async function init() {
   setBusy(true);
@@ -1662,12 +1719,13 @@ async function init() {
     $("videoPredictor").add(new Option(label,key));
   if (info.rgb) $("videoPredictor").add(new Option("RTMPose · 2D","rtmpose"));
   const hasVideo = $("videoPredictor").options.length > 0;
+  const rightHand = info.hands.includes("right");
   if (info.hands?.length === 0) {
     $("advice").textContent = uiText("未找到 MANO。请在终端运行 manoify models use mano 授权模型目录，再重启工作台。已设置的 MANO_DIR 优先。");
   } else if (!hasVideo && !info.predictors?.length) {
     $("advice").textContent = uiText("可导入 JSON、NPZ 或 OBJ。使用照片或视频时请先配置预测模型。");
   }
-  if (info.gestureSample && info.videoTracking && hasVideo) {
+  if (info.gestureSample && info.videoTracking && hasVideo && info.hands.length) {
     $("gestureDemo").hidden = false;
     bind("gestureDemo", async () => {
       $("library").close();
@@ -1698,7 +1756,7 @@ async function init() {
     btn.innerHTML =
       '<img src="/sample?id=' +
       i +
-      '" alt=uiText("单手示例")>' +
+      '" alt="">' +
       [uiText("手背 · 展开"), uiText("掌心 · 展开"), uiText("手物交互"), uiText("指尖弯曲")][i];
     btn.onclick = () => {
       $("library").close();
@@ -1716,7 +1774,8 @@ async function init() {
     }
   }
   setBusy(false);
-  if (info.clip) {
+  $("photoTitle").hidden = !$("gallery").childElementCount;
+  if (info.clip && rightHand) {
     $("clip").hidden = false;
     bind("clip", () => {
       $("library").close();
@@ -1729,7 +1788,7 @@ async function init() {
     }
     $("tracking").value = info.detectors.includes("wilor") ? "wilor" : info.detectors[0] || "fixed";
   }
-  if (info.videoSample && hasVideo && info.detectors?.length) {
+  if (info.videoSample && hasVideo && info.detectors?.length && info.hands.includes("left")) {
     $("videoDemo").hidden = false;
     async function exampleVideo() {
       $("library").close();
@@ -1765,7 +1824,7 @@ async function init() {
       bind("objectDemo", () => configureGrasp("drill"));
     }
   }
-  const gallery = info.graspGallery || [];
+  const gallery = info.graspGallery.filter(item => info.hands.includes(item.side));
   async function replay(item) {
     $("library").close();
     const ok = await run({ name: item.label, graspReplay: item.key }, "");
@@ -1783,8 +1842,7 @@ async function init() {
   }
   $("graspSwitch").onchange = () => replay(gallery[$("graspSwitch").selectedIndex]);
   $("graspLibrary").hidden = !gallery.length;
-  rackSources();
-  $("examples").hidden = document.querySelector(".rack").hidden;
+  rackSources(setupExamples(hasVideo));
   const entry = gallery.find(item => location.hash === "#grasp/" + item.key);
   if (entry || (gallery.length && location.hash === "#grasp")) {
     await replay(entry || gallery[0]);
@@ -1812,7 +1870,7 @@ async function init() {
           choose(new File([blob], "FreiHAND.jpg", { type: "image/jpeg" }));
       }
     }
-  } else if (info.clip && location.hash === "#rig") $("clip").click();
+  } else if (!$("clip").hidden && location.hash === "#rig") $("clip").click();
   else if (info.samples.length && info.rgb && info.hands.includes("right"))
     sample(info.samples.includes(1) ? 1 : info.samples[0]);
   else {

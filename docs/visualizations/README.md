@@ -4,7 +4,7 @@
 
 ## Open the workbench examples
 
-These screenshots come from the [workbench in this repository](../../workbench/). After [setup](../workbench.md), run `python workbench/server.py --port 8813 --lang en --open` from the source root. The port is configurable. The gallery depends on local data.
+These screenshots come from the [workbench in this repository](../../workbench/). After [setup](../start.md), run `python workbench/server.py --lang en --open` from the source root. Open **Examples** to run a prepared sample or expand an entry to see the required files and model setup.
 
 | Gallery entry | What runs | Inputs |
 | --- | --- | --- |
@@ -31,7 +31,7 @@ DexYCB replay and fusion require separate prepared inputs under `MANOIFY_LOCAL`.
 
 Select **Palm · Open**, then **Front**. FreiHAND `00000768` shows a right palm with the thumb on the right. Toggle **Points** to see the unobstructed photo, drag the mesh to inspect finger flexion and replay the 180 Adam steps.
 
-The 0.72 px readout is the mean reprojection residual against RTMPose landmarks on the original 224 × 224 photo in this CPU run. Results may vary by device. The legacy 256 × 256 cache now scales intrinsics with the image.
+The 0.72 px readout is the mean reprojection residual against RTMPose landmarks on the original 224 × 224 photo. The screenshot was captured on an RTX 3080 with all sample groups configured. The same workbench displays setup steps for unavailable samples. Results may vary by device. The legacy 256 × 256 cache scales intrinsics with the image.
 
 ## Synchronized cameras and time
 

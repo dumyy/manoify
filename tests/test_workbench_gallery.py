@@ -45,7 +45,13 @@ class GalleryTests(unittest.TestCase):
                     (root / name).touch()
                 self.assertEqual(server.grasp_gallery(), [])
                 (root / "tuna.jpg").write_bytes(b"example")
-                self.assertEqual([x["key"] for x in server.grasp_gallery()], ["tuna"])
+                self.assertEqual(server.grasp_gallery(), [])
+                np.savez(root / "tuna.npz", side="right")
+                np.savez(root / "drill.npz", side="left")
+                self.assertEqual(
+                    [(x["key"], x["side"]) for x in server.grasp_gallery()],
+                    [("drill", "left"), ("tuna", "right")],
+                )
 
     def test_sample_key_is_not_a_path(self):
         for key in ("../drill", "other", "drill.npz"):

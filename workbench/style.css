@@ -1475,6 +1475,25 @@ dialog h3 {
   display: grid;
   gap: 6px;
 }
+.demoGrid:not(:has(button:not([hidden]))) { display: none; }
+#rackVideos button.needsSetup { position: relative; }
+#rackVideos .needsSetup::after {
+  content: "";
+  position: absolute;
+  top: 6px;
+  right: 12px;
+  width: 5px;
+  height: 5px;
+  border: 1px solid var(--mute);
+  border-radius: 50%;
+}
+#setupList { margin-top: 14px; }
+#setupRows details { border-top: 1px solid var(--edge2); }
+#setupRows summary { padding: 11px 0; cursor: pointer; font-weight: 600; color: var(--text); }
+#setupRows details[open] summary { color: var(--warn); }
+#setupRows p { margin: 0 0 10px 15px; overflow-wrap: anywhere; color: #c3c8d0; }
+#setupRows code { display: block; white-space: pre-wrap; font: 12px/1.65 var(--mono); }
+#ownMedia { padding: 0 12px; background: var(--hover); }
 .clip {
   width: 100%;
   justify-content: flex-start;

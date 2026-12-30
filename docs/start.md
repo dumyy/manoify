@@ -43,7 +43,8 @@ To use the [same photo as the README](visualizations/README.md), register your o
 - Offline setup with files already on disk: `manoify models use rtmpose ./rtm.zip` also accepts a trusted Hand5 ONNX file. The installer verifies the [pinned size and SHA-256](../manoify/model_cli.py) before saving downloaded artifacts. It does not verify the origin of user-supplied paths.
 - For optional detection, install the `mediapipe` Python package, then run `manoify models install mediapipe` and `manoify models check mediapipe`. The detector helps select a crop. RTMPose still supplies the fit observations.
 - For a [converted inference graph](predictors.md#prepare-a-network-once), use `manoify models use hamer ./hamer.torchscript` and `manoify models check hamer`. This checks loading, not inference parity. The same commands support WiLoR, AnyHand variants, Graphormer, MobRecon and A2J+ by key. Raw checkpoints require upstream export.
-- If the browser does not open, visit the local URL printed in the terminal. Default port 8776. Use `--port 8813` for another port or add `?lang=en` to an existing local URL. English covers the interface. Some backend diagnostics and rendered video labels remain in Chinese.
+- The workbench listens on `127.0.0.1:8813` by default. Append `?lang=en` to the same URL for English. Some backend diagnostics and rendered video labels remain in Chinese.
+- Open **Examples** from the toolbar or import dialog. A hollow circle marks a shortcut that opens setup instructions. Your own videos need no gallery data. The drill and clamp use left-hand MANO. The cans, pudding box and palm photo use right-hand MANO.
 - On Windows, a stalled or inaccessible pip cache can be bypassed with `python -m pip install --no-cache-dir ".[workbench]"`. If importing ONNX Runtime fails even after `pip check`, try standalone CPython 3.11 in a new environment. For missing commands, verify the active environment with `python -m pip show manoify`.
 
 ## 中文步骤

@@ -327,14 +327,19 @@
             <span>多视角序列<small>同步机位 · 相机布局 · 网格融合</small></span>
           </button>
         </div>
-        <h3>单张照片 / FreiHAND</h3>
+        <h3 id="photoTitle">单张照片 / FreiHAND</h3>
         <div id="gallery" class="gallery"></div>
-        <p>单张照片使用已知相机内参。DexYCB 序列用于查看连续运动与不同机位。所有计算均在本机完成。</p>
+        <section id="setupList" hidden>
+          <h3>待配置的示例</h3>
+          <div id="setupRows"></div>
+          <p>示例文件相对于 MANOIFY_LOCAL 目录。修改配置后重启工作台。</p>
+          <button id="ownMedia" data-icon="upload">导入自己的照片或视频</button>
+        </section>
       </div>
     </dialog>
     <dialog id="upload">
       <div class="titlebar">
-        <b>导入数据</b><span class="grow"></span
+        <b>导入数据</b><span class="grow"></span><button id="browseExamples" data-icon="grid">示例库</button
         ><button class="square" data-close data-icon="x"></button>
       </div>
       <div class="body">

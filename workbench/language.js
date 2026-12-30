@@ -1,6 +1,16 @@
 // Translate interface text only. Keep identifiers, filenames and exported fields intact.
 const english = new URLSearchParams(location.search).get("lang") === "en";
 const labels = {
+  "待配置的示例": "Examples to set up",
+  "示例文件相对于 MANOIFY_LOCAL 目录。修改配置后重启工作台。": "Sample paths are relative to MANOIFY_LOCAL. Restart the workbench after setup.",
+  "导入自己的照片或视频": "Import your own photo or video",
+  "查看配置要求": "View setup requirements",
+  "使用右手模型和原始评测压缩包。导入自己的照片无需数据集。": "Use the right-hand model and the original evaluation ZIP. Your own photos need no dataset.",
+  "在首帧框选手部。可直接导入自己的视频，手动框选无需检测器。": "Select the hand in the first frame. You can import your own video and use a fixed box without a detector.",
+  "自动跟踪、共享手型和时序拟合。示例需要检测器和视频姿态模型。": "Track the hand, share shape and fit over time. This example needs a detector and a video pose model.",
+  "载入已准备的手物标注和同名预览图。回放无需重新预测接触点。": "Load a prepared annotation and matching thumbnail. Replay uses saved contacts.",
+  "需要匹配视频的物体几何、内参和逐帧位姿。接触防滑另需 TactoHand。": "Provide object geometry, camera intrinsics and per-frame poses for this video. No-slip refinement also needs TactoHand.",
+  "使用同步图像、标定参数和已保存的 HaMeR 网格。需要预处理后的序列。": "Prepare the sequence with synchronized images, calibration and saved HaMeR meshes.",
   "配置右手或左手 MANO 模型": "Set up a right or left MANO hand",
   "从 MANO 官网取得授权模型，将下方路径替换为包含 PKL 文件的目录。": "Obtain the licensed files from MANO. Replace ./models with the folder containing your PKL files.",
   "MANO 官网 ↗": "Get MANO ↗",
