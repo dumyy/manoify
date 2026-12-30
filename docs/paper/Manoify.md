@@ -34,9 +34,9 @@ HaMeR [4] and WiLoR [5] provide rotations and shape, MobRecon [6] and Mesh Graph
 
 Let $q$ be the active pose coordinates, $B$ the identity or a PCA synthesis matrix, and $\mu$ the MANO pose mean. The local rotations use axis-angle vectors in radians. The decoder returns wrist-centered joints and vertices, with 21 landmarks in a specified convention and 778 vertices in MANO order. In column notation,
 
-$$
-\theta=\mu+Bq,\quad (J,V)=\mathcal{M}(\theta,\beta),\qquad X_i=R P_i+t,\quad P\in\{J,V\}.\tag{1}
-$$
+```math
+\theta=\mu+Bq,\quad (J,V)=\mathcal{M}(\theta,\beta),\qquad X_i=R P_i+t,\quad P\in\{J,V\}.\qquad\text{(1)}
+```
 
 Here $\beta$ contains 10 shape coefficients, $R$ is a proper rotation and $t$ is the wrist translation in metres. Export stores $Bq$ in 45 coordinates. For native rotations $Q_j$, the exported offsets are $q_j=\mathrm{Log}(Q_j)-\mu_j$ in rotation-vector notation. Shape and global rotation pass through unchanged. The native image adapters set the wrist at the origin.
 
@@ -44,9 +44,9 @@ A custom joint regressor can place the wrist at a different point. Let $w_c$ and
 
 At stage $s$ the route selects free variables $x_s$, observations $O_s$, fixed quantities $F_s$ and active terms $\mathcal{I}_s$. The solver minimizes the active terms using the following objective and robust penalty,
 
-$$
-E_s(x_s)=\sum_{k\in\mathcal{I}_s}\lambda_{sk}\,E_{sk}(x_s;O_s,F_s),\qquad \rho_d(r)=2d^2\left(\sqrt{1+\left(\frac{r}{d}\right)^2}-1\right).\tag{2}
-$$
+```math
+E_s(x_s)=\sum_{k\in\mathcal{I}_s}\lambda_{sk}\,E_{sk}(x_s;O_s,F_s),\qquad \rho_d(r)=2d^2\left(\sqrt{1+\left(\frac{r}{d}\right)^2}-1\right).\qquad\text{(2)}
+```
 
 Metric fitting estimates translation inside each evaluation. Image fitting optimizes it. Replay skips the solve. Point weights $w_i$ are confidences normalized to sum to 1, with zero weight for masked points.
 
@@ -54,17 +54,17 @@ Metric fitting estimates translation inside each evaluation. Image fitting optim
 
 Let $a$ be the maximum wrist-to-knuckle distance over visible non-thumb knuckles, floored at 2 pixels. Given pixels $u_i$, focal lengths $f$ and principal point $o$, we minimize
 
-$$
-\pi(X)=f\odot(X_{xy}/X_z)+o,\qquad E_{\rm img}=\sum_i w_i\,\rho_{0.08}\left(\frac{\|\pi(X_i)-u_i\|}{a}\right)+0.00012\|q\|^2+0.0003\|\beta\|^2.\tag{3}
-$$
+```math
+\pi(X)=f\odot(X_{xy}/X_z)+o,\qquad E_{\rm img}=\sum_i w_i\,\rho_{0.08}\left(\frac{\|\pi(X_i)-u_i\|}{a}\right)+0.00012\|q\|^2+0.0003\|\beta\|^2.\qquad\text{(3)}
+```
 
 With a visible wrist and at least 3 observed knuckles, a weak-perspective fit to the palm plane gives two depth signs. Adam optimizes both seeds for 180 steps by default, varying pose, shape, orientation, wrist ray and log depth. We keep the lower-cost solution with all joints in front of the camera.
 
 An optional 3D guide $G$ instead seeds orientation by palm alignment and translation by a ray fit. Let $N$ center a skeleton and divide by its RMS radius, both using normalized guide weights $h_i$. We add
 
-$$
-E_{\rm guide}=\gamma\sum_i h_i\|N(X)_i-N(G)_i\|^2.\tag{4}
-$$
+```math
+E_{\rm guide}=\gamma\sum_i h_i\|N(X)_i-N(G)_i\|^2.\qquad\text{(4)}
+```
 
 The guide weight $\gamma$ is 1 for the first third of the steps and 0.15 thereafter by default. A later weight of zero still retains the initial guide term.
 
@@ -74,15 +74,15 @@ The guide weight $\gamma$ is 1 for the first third of the steps and 0.15 thereaf
 
 We initialize $R$ by SVD of the palm cross-covariance, flipping the last singular direction when needed to exclude a reflection. For metric joints, at least 3 observed non-collinear anchors are required. Given observations $Y_i$ and rotated points $R P_i$, form offsets $b_i$ in millimetres. Translation starts at their weighted mean and is reweighted once per objective evaluation.
 
-$$
-b_i=1000(Y_i-RP_i),\quad \bar b=\sum_i w_i b_i,\quad \alpha_i=\frac{w_i}{\sqrt{1+\|b_i-\bar b\|^2/10^2}},\quad \tau=\frac{\sum_i\alpha_i b_i}{\sum_i\alpha_i}.\tag{5}
-$$
+```math
+b_i=1000(Y_i-RP_i),\quad \bar b=\sum_i w_i b_i,\quad \alpha_i=\frac{w_i}{\sqrt{1+\|b_i-\bar b\|^2/10^2}},\quad \tau=\frac{\sum_i\alpha_i b_i}{\sum_i\alpha_i}.\qquad\text{(5)}
+```
 
 We recover $t=\tau/1000$ in metres. The reweighted mean approximates a robust translation. The original confidence weights still appear in the objective,
 
-$$
-E_{\rm met}(P,Y;\lambda)=\sum_i w_i\,\rho_{10}(\|b_i-\tau\|)+\lambda\left(0.02\|q\|^2+0.03\|\beta\|^2\right).\tag{6}
-$$
+```math
+E_{\rm met}(P,Y;\lambda)=\sum_i w_i\,\rho_{10}(\|b_i-\tau\|)+\lambda\left(0.02\|q\|^2+0.03\|\beta\|^2\right).\qquad\text{(6)}
+```
 
 **Joints.** The default prior multiplier is 1. Automatic dispatch uses 15 Levenberg–Marquardt (LM) steps. The low-level 3D routine also supports Adam with a default of 180 steps. The controlled joint experiment uses a 30-component PCA pose, 30 LM steps and $\lambda=10$. Its regressor uses 16 MANO rows and 5 fingertip vertices, reordered wrist first, then thumb through little finger.
 
@@ -92,9 +92,9 @@ $$
 
 We orthonormalize two learned 3-vectors to form $R$. For LM, let $e$ stack the signed point residual vectors scaled to reproduce the weighted robust costs, followed by the prior residuals. With Jacobian $D$ from central differences of step 0.001 and $H=D^\top D$, each sample solves
 
-$$
-\left(H+\eta\,\mathrm{diag}\left(\max(H_{kk},0.01)\right)\right)\delta=-D^\top e.\tag{7}
-$$
+```math
+\left(H+\eta\,\mathrm{diag}\left(\max(H_{kk},0.01)\right)\right)\delta=-D^\top e.\qquad\text{(7)}
+```
 
 For a point difference $u$ in mm, the residual block is $u\sqrt{2w_i/(\sqrt{1+\|u\|^2/100}+1)}$. This form avoids subtracting nearly equal values for small errors. The damping starts at 0.01. A successful Cholesky solve and a strict decrease in squared residual norm accept the trial and multiply damping by 0.4. Otherwise we keep the current state and multiply damping by 5. The pose-step and shape bounds available for independent mesh fits are disabled in this comparison. We clip damping to $[10^{-5},10^6]$ and run a fixed step budget.
 
@@ -102,9 +102,9 @@ For a point difference $u$ in mm, the residual block is $u\sqrt{2w_i/(\sqrt{1+\|
 
 A 21-anchor fit initializes an unregistered surface $U$. At each step we recompute nearest vertices in both directions and freeze matches and normals during differentiation. Let $y$ be the nearest vertex on $U$ to $x$, with normal $n_y$ and displacement $d=x-y$ in mm. With unit weights by default,
 
-$$
-D(V,U)=\frac{1}{|V|}\sum_{x\in V}w_x\,\rho_{10}\left(\sqrt{0.2\|d\|^2+0.8(n_y^\top d)^2}\right).\tag{8}
-$$
+```math
+D(V,U)=\frac{1}{|V|}\sum_{x\in V}w_x\,\rho_{10}\left(\sqrt{0.2\|d\|^2+0.8(n_y^\top d)^2}\right).\qquad\text{(8)}
+```
 
 The default objective adds $2[D(V,U)+D(U,V)]$ to the joint and prior terms with $\lambda=1$. Here translation is optimized explicitly. Adam runs 100 refinement steps after 180 initialization steps. Missing normals use Euclidean distance. Optional wrist weighting uses the axis from the wrist to the mean visible knuckle. We apply a sigmoid to signed axial distance divided by 4% of this axis length and normalize weights to mean 1 in each direction.
 
@@ -114,9 +114,9 @@ The default objective adds $2[D(V,U)+D(U,V)]$ to the joint and prior terms with 
 
 A sequence of the same hand can share shape while retaining independent articulation and global pose. To accommodate systematic differences in joint definitions, an optional local offset $o_i$ in mm travels with the parent bone frame $F_{si}$ of landmark $i$ at time $s$. We fit
 
-$$
-\widetilde J_{si}=J_{si}+F_{si}o_i/1000,\qquad E_{\rm track}=\sum_s\left[E_{\rm met}(\widetilde J_s,Y_s;10)+\frac{0.25}{21}\sum_i\|o_i\|^2\right].\tag{9}
-$$
+```math
+\widetilde J_{si}=J_{si}+F_{si}o_i/1000,\qquad E_{\rm track}=\sum_s\left[E_{\rm met}(\widetilde J_s,Y_s;10)+\frac{0.25}{21}\sum_i\|o_i\|^2\right].\qquad\text{(9)}
+```
 
 Shape-only sharing fixes offsets to zero. Offset fitting requires the native MANO skeleton and changes the observation model while preserving the decoded mesh. By default 15 independent LM steps initialize poses and the mean shape. The next 15 use a Schur complement to eliminate per-frame blocks. Each frame can keep its previous pose at the proposed shared state. The total cost must decrease for the shared update to pass.
 
@@ -124,15 +124,15 @@ Shape-only sharing fixes offsets to zero. Offset fitting requires the native MAN
 
 We group by hand identity and time. Let $Y_{sc}$ be a camera mesh after wrist subtraction and rotation into world axes. With $L=778$, define whole-mesh RMS distance in mm as $d(A,B)=\|A-B\|_F/\sqrt{L}$ for meshes expressed in mm. Each camera has one confidence $a_{sc}$ normalized within its instant. Starting at the weighted mean, we apply 12 stabilized Weiszfeld updates,
 
-$$
-b_{sc}^{(k)}=\frac{a_{sc}}{\max(1,d(Y_{sc},M_s^{(k)}))},\qquad M_s^{(k+1)}=\frac{\sum_c b_{sc}^{(k)}Y_{sc}}{\sum_c b_{sc}^{(k)}}.\tag{10}
-$$
+```math
+b_{sc}^{(k)}=\frac{a_{sc}}{\max(1,d(Y_{sc},M_s^{(k)}))},\qquad M_s^{(k+1)}=\frac{\sum_c b_{sc}^{(k)}Y_{sc}}{\sum_c b_{sc}^{(k)}}.\qquad\text{(10)}
+```
 
 We fit a registered mesh to each fused target. For shared shape, the per-frame poses and mean shape initialize a second solve against every participating view. Its predictions $W_s$ are rotated and centered on the regressed wrist. Each instant carries equal total weight.
 
-$$
-E_{\rm views}=\sum_{s,c}a_{sc}\,\rho_1\left(d(W_s,Y_{sc})\right).\tag{11}
-$$
+```math
+E_{\rm views}=\sum_{s,c}a_{sc}\,\rho_1\left(d(W_s,Y_{sc})\right).\qquad\text{(11)}
+```
 
 This robust penalty acts on one RMS distance per view. A camera whose prediction disagrees with the rest consequently has limited influence across the entire hand. Wrist subtraction discards global translation, so this experiment cannot measure wrist trajectories in world space.
 
@@ -140,9 +140,9 @@ This robust penalty acts on one RMS distance per view. A camera whose prediction
 
 Let $h_s$ be the time interval from frame $s-1$ to $s$ divided by the median interval. Set $v_s=(W_s-W_{s-1})/h_s$. The smooth configuration optimizes
 
-$$
-E_{\rm smooth}=E_{\rm views}+\frac{0.00953348}{L}\sum_{s,i}\rho_6(\|v_{si}-v_{s-1,i}\|)+0.04\sum_s\|A_s\|^2.\tag{12}
-$$
+```math
+E_{\rm smooth}=E_{\rm views}+\frac{0.00953348}{L}\sum_{s,i}\rho_6(\|v_{si}-v_{s-1,i}\|)+0.04\sum_s\|A_s\|^2.\qquad\text{(12)}
+```
 
 The motion term compares successive velocities at each vertex. We use the supplied timestamps or numeric synchronization IDs, which must increase in group order. The vector $A_s$ measures positive angular excess in degrees for the 4 non-thumb fingers in shaped bone frames. At the MCP, PIP and DIP joints the effective flexion intervals are [−43, 108], [−28, 133] and [−33, 93] degrees. Absolute lateral limits are 33, 18 and 18 degrees. These are screening thresholds.
 
@@ -154,15 +154,15 @@ We optimize increments around the initial pose and first two rotation rows, scal
 
 The workbench starts from independent image fits and initializes one shape vector with the coordinate-wise median. The image objective in Eq. (3) is summed over the track, retaining its shape penalty once per frame. The wrist trajectory remains in camera coordinates. Let $h_s$ now denote the source-frame gap divided by the sampling stride and $D_sP=(P_s-P_{s-1})/h_s$. For a path of $K$ points in metres we define
 
-$$
-C(P,\sigma)=\sum_s\frac{m_s}{K}\sum_i\left(\sqrt{1+\frac{\|(D_sP)_i-(D_{s-1}P)_i\|^2}{\sigma^2}}-1\right).\tag{13}
-$$
+```math
+C(P,\sigma)=\sum_s\frac{m_s}{K}\sum_i\left(\sqrt{1+\frac{\|(D_sP)_i-(D_{s-1}P)_i\|^2}{\sigma^2}}-1\right).\qquad\text{(13)}
+```
 
 The sum starts at the third sampled frame. The mask $m_s$ is 1 only if both adjacent gaps are at most 2 strides. Let $p_s$ be the camera-space wrist and $X_s$ the 21 joints. With the wrist broadcast across joints, the temporal option minimizes
 
-$$
-E_{\rm video}=\sum_s E_{{\rm img},s}+0.006\,C(X-p,0.006)+0.003\,C(p,0.025).\tag{14}
-$$
+```math
+E_{\rm video}=\sum_s E_{{\rm img},s}+0.006\,C(X-p,0.006)+0.003\,C(p,0.025).\qquad\text{(14)}
+```
 
 The larger wrist scale reduces the penalty for a given change in wrist velocity. Adam updates pose, global rotation, wrist ray and depth per frame together with the shared shape for 80 steps. Long gaps break the motion term while retaining shape sharing.
 
@@ -170,21 +170,21 @@ The larger wrist scale reduces the penalty for a given change in wrist velocity.
 
 This pass runs only on hands with detected crossings. Starting from the incoming 45D pose $q_0$, it holds shape, rotation and wrist fixed. For a pair of surface witnesses, signed barycentric coefficients $b_{ki}$ encode their difference and $n_k$ gives the local separation direction. Within a trial both are fixed. In millimetres,
 
-$$
-g_k(q)=n_k^\top\sum_i b_{ki}V_i(q),\qquad E_{\rm gap}=\sum_{k\in\mathcal{A}}[0.25-g_k(q)]_+^2.\tag{15}
-$$
+```math
+g_k(q)=n_k^\top\sum_i b_{ki}V_i(q),\qquad E_{\rm gap}=\sum_{k\in\mathcal{A}}[0.25-g_k(q)]_+^2.\qquad\text{(15)}
+```
 
 Here $V_i(q)$ denotes a transformed vertex in mm and $\mathcal{A}$ retains the latest supporting planes for active region pairs. The one-sided margin stops penalizing a separated pair. Let $\Delta V$ be displacement from the input mesh and $r_i$ a 3D landmark residual in mm. The local solver minimizes the sum of displacement, pose, joint, prior and separation costs,
 
-$$
-E_{\rm local}=\frac{\|\Delta V\|_F^2}{778}+100\|q-q_0\|^2+2\sum_i w_i\|r_i\|^2+\|P(q)\|^2+\kappa E_{\rm gap}.\tag{16}
-$$
+```math
+E_{\rm local}=\frac{\|\Delta V\|_F^2}{778}+100\|q-q_0\|^2+2\sum_i w_i\|r_i\|^2+\|P(q)\|^2+\kappa E_{\rm gap}.\qquad\text{(16)}
+```
 
 Joint inputs supply the landmark targets. Mesh inputs use the incoming decoded joints. The optional prior uses swing and twist features $u$ for 12 non-thumb joints in neutral bone frames. Let $z$ be median-centered features divided by spread $s$ (1.4826 times median absolute deviation, floored at 5°). We concatenate
 
-$$
-P(q)=\alpha\left[z_{\rm twist},\ z_{\rm side}^{\rm PIP,DIP},\ \frac{u-\mathrm{clip}(u,Q_{.01},Q_{.99})}{s},\ \frac{f_{\rm DIP}-a f_{\rm PIP}-b}{s_{\rm link}}\right].\tag{17}
-$$
+```math
+P(q)=\alpha\left[z_{\rm twist},\ z_{\rm side}^{\rm PIP,DIP},\ \frac{u-\mathrm{clip}(u,Q_{.01},Q_{.99})}{s},\ \frac{f_{\rm DIP}-a f_{\rm PIP}-b}{s_{\rm link}}\right].\qquad\text{(17)}
+```
 
 Training poses determine the quantiles $Q$, per-finger linear flexion coefficients $a,b$ and residual spread $s_{\rm link}$. The caller sets scale $\alpha$. The contact routine recommends 0.8, while the prior constructor defaults to 0.45.
 
@@ -200,17 +200,17 @@ Standard mode uses local penetration depth. Annotation mode retries unresolved f
 
 **Lifting relative depth.** For A2J+ with HO3D v2 [9] weights, we invert the right-hand crop and reorder the predicted joints from wrist to fingertips. A depth-channel difference from the wrist converts to metres by a factor of 0.4/256. Let $l_i$ be the viewing ray with unit last component and $z_i$ the relative depth. We estimate wrist depth $z$ on a 1 mm grid from 0.1 to 2.0 m using neutral MANO lengths $L_{ij}$,
 
-$$
-Y_i(z)=(z+z_i)l_i,\qquad z^*=\arg\min_z\sum_{(i,j)\in\mathcal{P}}\left(\|Y_i(z)-Y_j(z)\|-L_{ij}\right)^2.\tag{18}
-$$
+```math
+Y_i(z)=(z+z_i)l_i,\qquad z^*=\arg\min_z\sum_{(i,j)\in\mathcal{P}}\left(\|Y_i(z)-Y_j(z)\|-L_{ij}\right)^2.\qquad\text{(18)}
+```
 
 The 5 edges connect the wrist to the 4 non-thumb knuckles and the index knuckle to the little finger knuckle. This introduces an average-size prior. The resulting metric joints enter Eq. (6) without a reference wrist or an upstream mesh.
 
 **Independent 2D refinement.** For the WiLoR experiment on FreiHAND [10], the UA-Fit [11] network supplies pixels and precision matrices $C_i$. We hold shape fixed and take 15 LM steps from the native pose $q_0$ and orientation. With initial 3D joints $Y^0$ and pixel residuals $e_i$, the local objective is
 
-$$
-E_{\rm edit}=E_{\rm met}(J,Y^0;0)+100\|q-q_0\|^2+\frac{1}{21}\sum_i a_i\,\rho_{10}(2\|e_i\|),\qquad a_i=\frac{\sqrt{\det C_i}}{\sqrt{\det C_i}+0.04}.\tag{19}
-$$
+```math
+E_{\rm edit}=E_{\rm met}(J,Y^0;0)+100\|q-q_0\|^2+\frac{1}{21}\sum_i a_i\,\rho_{10}(2\|e_i\|),\qquad a_i=\frac{\sqrt{\det C_i}}{\sqrt{\det C_i}+0.04}.\qquad\text{(19)}
+```
 
 The 3D anchor uses uniform weights and its own translation estimate. For projection we independently solve weighted translation from the viewing rays at each trial pose. Wrist depth is capped at 2 m with lower bounds of 0.1 m at the wrist and 0.05 m at the nearest joint. The exported surface remains wrist-relative. This experiment uses our solver with external observations.
 
@@ -218,9 +218,9 @@ The 3D anchor uses uniform weights and its own translation estimate. For project
 
 For meshes in mm, let $C$ subtract the regressed wrist, $U$ denote the upstream surface and $G$ the reference. We compare source shift $S$ with reference error $E$ (PA-MPVPE). The latter uses the least-squares similarity transform $T^*$ with proper rotation and positive scale, estimated separately per image.
 
-$$
-S(V,U)=\frac{1}{778}\sum_i\|C(V)_i-C(U)_i\|,\qquad E(V,G)=\frac{1}{778}\sum_i\|T^*(V_i)-G_i\|.\tag{20}
-$$
+```math
+S(V,U)=\frac{1}{778}\sum_i\|C(V)_i-C(U)_i\|,\qquad E(V,G)=\frac{1}{778}\sum_i\|T^*(V_i)-G_i\|.\qquad\text{(20)}
+```
 
 ### 4.3   Adapter check
 
