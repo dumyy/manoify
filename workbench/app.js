@@ -91,7 +91,7 @@ async function request(url, body) {
     body === undefined ? {} : { method: "POST", headers: { "X-Manoify": "1" }, body },
   );
   const out = await r.json();
-  if (!r.ok || out.error) throw Error(out.error || uiText("读取结果失败"));
+  if (!r.ok || out.error) throw Error(uiText(out.error || "读取结果失败"));
   return out;
 }
 function setBusy(b, label) {
@@ -691,7 +691,7 @@ function render() {
     $("details").innerHTML =
       row(uiText("视频拟合"), method) +
       row(uiText("有效帧"), data.frames.length + " / " + sampled) +
-      (nativeTrack() ? row(uiText("姿态来源"), data.detector) : row(uiText("相机内参"), data.calibrated ? uiText("已提供") : uiText("估算"))) +
+      (nativeTrack() ? row(uiText("姿态来源"), uiText(data.detector)) : row(uiText("相机内参"), data.calibrated ? uiText("已提供") : uiText("估算"))) +
       row(data.graspReplay ? uiText("回放载入") : uiText("处理耗时"), data.seconds.toFixed(2) + " s") +
       row(uiText("源帧"), f.index);
     $("footnote").textContent = editing

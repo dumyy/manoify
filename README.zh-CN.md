@@ -81,6 +81,8 @@ manoify-workbench --open
 
 ## 如何理解评测结果
 
+在源码根目录运行 `python -m benchmarks.report --out runs/report.json`，即可从随附的误差记录复算报告主表，无需下载模型或数据集。从原图重跑预测仍需另行准备[模型与数据](THIRD_PARTY_NOTICES.md)。
+
 以 FreiHAND 的 3,960 张图片为例，固定 Graphormer 增强预测，直接拟合网格和仅用 21 个关节拟合，顶点相对原预测的平均位移分别为 **0.960 和 1.845 mm**。对齐后相对数据集标注的网格误差分别为 **5.972 和 6.009 mm**。前者衡量保留了多少原始几何，后者衡量与参考标注有多接近。
 
 [同输入配对结果](docs/benchmark.md#paired-conversion) · [评分协议](docs/evaluation.md#中文速查) · [复现实验](benchmarks/README.md)

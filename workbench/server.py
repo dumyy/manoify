@@ -122,7 +122,7 @@ def save_result(job, data):
     job.update(data=data, original=data["frames"].copy(), status={"done": True})
 
 
-def render_movie(job, movie, compare, interpolate):
+def render_movie(job, movie, compare, interpolate, lang):
     def update(label, i, total):
         if job.get("movie") is not movie:
             raise InterruptedError
@@ -135,7 +135,7 @@ def render_movie(job, movie, compare, interpolate):
             update("准备原片", 0, 1)
             data = dict(job["data"], _initial=job["initial"])
             buf, summary = render_review(
-                engine, data, job["source"], compare, interpolate, update
+                engine, data, job["source"], compare, interpolate, update, lang=lang
             )
             movie.update(buf=buf, status={"done": True, **summary})
     except InterruptedError:
@@ -399,7 +399,10 @@ class App(BaseHTTPRequestHandler):
                 job = jobs[args["id"]]
                 if "source" not in job:
                     raise ValueError("请先载入原视频并完成拟合")
-                mode = (args["layout"] == "stages", args["fill"] == "1")
+                lang = args.get("lang", "zh")
+                if lang not in ("en", "zh"):
+                    raise ValueError("Unsupported review language")
+                mode = (args["layout"] == "stages", args["fill"] == "1", lang)
                 movie = job.get("movie")
                 if not movie or movie["mode"] != mode or "error" in movie["status"]:
                     movie = {

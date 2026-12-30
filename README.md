@@ -81,6 +81,8 @@ Choose **Import**, select a right-hand photo, box the wrist and fingertips and c
 
 ## Reading the results
 
+From the source root, run `python -m benchmarks.report --out runs/report.json` to recompute the report tables from included scalar measurements. Rerunning inference requires separate [models and data](THIRD_PARTY_NOTICES.md).
+
 On 3,960 FreiHAND images, fitting the same augmented Graphormer predictions directly moved vertices by **0.960 mm** on average. Fitting only their 21 joints moved vertices by **1.845 mm**. The corresponding aligned errors against the dataset reference were **5.972** and **6.009 mm**. These measure different properties. See [paired conversion](docs/benchmark.md#paired-conversion) for alignment and coverage, [evaluation](docs/evaluation.md) for scoring and [benchmark scripts](benchmarks/README.md) for reproduction.
 
 ## Contributors

@@ -1,5 +1,43 @@
 # Hand fitting benchmarks
 
+## Recompute the report
+
+From the source root with NumPy installed, run
+
+```bash
+python -m benchmarks.report --out runs/report.json
+```
+
+This offline command recomputes the main [report](../docs/paper/Manoify.md) tables and the AnyHand comparison from [scalar measurements](measurements/). It needs no images, network, GPU, model files or prediction cache. To verify inference itself you still need the original data, preprocessing, weights and matching predictions. Other historical experiments below have separate inputs.
+
+| Measurement files | Unit of observation | What the columns measure |
+| --- | --- | --- |
+| hamer, wilor, graphormer, mobrecon | 48 images per adapter | PA vertex errors for frozen, rerun and converted surfaces, then wrist-relative shifts between successive stages |
+| graphormer_tta | 3,960 paired images | PA vertex errors with proper rotations and with reflections allowed (`_o`), displacement from the input (`_shift`) and wrist-relative reference error (`_wrist`) |
+| wilor_refine | 3,960 paired images | PA vertex errors before replay, after replay and after 2D refinement, plus displacement at each step |
+| dexycb | 200 sequences, 13,016 instants | Counts and sums of wrist-relative joint and vertex errors. Divide total error by total instants. Fallback counts instants with fewer than 2 detections. |
+| hamer_checkpoints, wilor_checkpoints | 3,960 paired images each | PA joint and vertex errors, aligned F-scores at 5 and 15 mm, and vertex error after replay |
+
+Errors and shifts use mm. F-scores are fractions. Within each file one row keeps all stages paired. Rows are sorted independently, so cross-file joins by position are invalid. Counts use strict thresholds on unrounded differences. The checkpoint and refinement experiments use separately recorded WiLoR baselines.
+
+## Rebuild measurements from local archives
+
+These optional commands accept **prepared research archives**. File names below illustrate the expected layout. Use a separate directory for regenerated measurements.
+
+```bash
+python -m benchmarks.measure paired --reference ref.npz --graph graph.npz --wilor wilor.npz --replay replay.npz --out runs/measures
+python -m benchmarks.measure dex --errors errors --observations inputs.npz --out runs/measures
+python -m benchmarks.measure checkpoints --folder checkpoints --out runs/measures
+```
+
+Each NPZ must contain matching, unique, one-dimensional `ids` in the same order within its experiment. Use non-object arrays.
+
+- **paired** reads `v` (N × 778 × 3) and `j` (N × 21 × 3) in meters, wrist first, from the reference and replay. Graph uses those keys prefixed with `base_`, `mesh_`, `points_`. WiLoR uses `base_`, `ua_` (refinement). All surfaces require matching MANO vertex order.
+- **dex** reads `sequence/instant` IDs and an N × 8 binary `hit` mask. Files `matched.npz`, `mesh-fusion.npz`, `mesh-shared.npz` and `mesh-smooth.npz` each supply per-instant `j` and `v` errors in mm.
+- **checkpoints** reads `{hamer,wilor}-{original,anyhand}-replay.npz`. Arrays `raw` and `rep` contain N × 4 scores in PA-J, PA-V, F5, F15 order.
+
+To recompute a complete report with replacements, copy the other CSVs (including the four 48-image adapter runs) into the same directory and pass `--measurements runs/measures` to `benchmarks.report`. See [predictor evaluation](../docs/predictors.md#compare-stages) for new inputs.
+
 The [source tree](../README.md) and source distribution include these scripts. The wheel includes the evaluation library and a small synthetic example. From outside the checkout, run `python -m manoify.examples.compare --out runs/comparison`. Inspect `report.json` for coverage and errors. For dataset experiments and the full test suite, run commands from the source root. See [the reported results](../docs/benchmark.md#paired-conversion) for the two alignment conventions and the limits of reproducing historical runs.
 
 Start with the [dataset-independent protocol](../docs/evaluation.md). Run `python examples/compare.py` from the checkout after installation. For a local dataset, export one prediction archive per method using `--save-npz` or `manoify.evaluate.save_predictions`. Keep references separate until scoring. The older dataset-specific experiments below have their own sample selection and alignment rules.

@@ -10,12 +10,13 @@ try:
 
     if find_spec("manoify.workbench"):
         from manoify.workbench.review import (
+            compose,
             interpolate_mano,
             source_parameters,
             timeline_plan,
         )
     else:
-        from workbench.review import interpolate_mano, source_parameters, timeline_plan
+        from workbench.review import compose, interpolate_mano, source_parameters, timeline_plan
 except ModuleNotFoundError as exc:
     if exc.name not in {"scipy", "cv2"}:
         raise
@@ -24,6 +25,18 @@ except ModuleNotFoundError as exc:
 
 @unittest.skipIf(Rotation is None, "requires the local video workbench")
 class ReviewTests(unittest.TestCase):
+    def test_english_missing_frame(self):
+        from unittest.mock import patch
+        from PIL import ImageDraw
+
+        with patch.object(ImageDraw.ImageDraw, "text") as draw:
+            compose(np.zeros((10, 10, 3), np.uint8), [], [], False,
+                    {"states": ["miss"], "seconds": [0]}, 0, None, None, lang="en")
+        labels = " ".join(call.args[1] for call in draw.call_args_list)
+        self.assertIn("No mesh for this frame", labels)
+        self.assertIn("Source frame", labels)
+        self.assertNotRegex(labels, "[一-鿿]")
+
     def test_timeline(self):
         time = {
             "states": ["miss", "fit", "skip", "fit", "miss", "invalid", "fit", "skip"],

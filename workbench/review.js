@@ -215,7 +215,8 @@ export function review({ data, id, index, jump, request, icon, refine }) {
     try {
       if (!cache.has(key)) {
         const { version } = await request(
-          "/review?id=" + id + "&layout=" + layout.value + "&fill=" + fill.value,
+          "/review?id=" + id + "&layout=" + layout.value + "&fill=" + fill.value +
+            "&lang=" + (document.documentElement.lang === "en" ? "en" : "zh"),
           "",
         );
         const query = "id=" + id + "&version=" + version;
@@ -230,7 +231,7 @@ export function review({ data, id, index, jump, request, icon, refine }) {
           if (active !== token) return;
           if (status.done) break;
           $("movieState").textContent =
-            status.message + (status.total ? "   " + status.current + " / " + status.total : "");
+            uiText(status.message) + (status.total ? "   " + status.current + " / " + status.total : "");
           if (status.total) $("movieProgress").value = status.current / status.total;
           await sleep(190);
         }

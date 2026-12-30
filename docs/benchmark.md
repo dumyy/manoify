@@ -4,6 +4,8 @@
 
 ## AnyHand RGB checkpoints
 
+Run `python -m benchmarks.report --out runs/report.json` from the checkout to recompute this comparison and the report tables. The [measurement guide](../benchmarks/README.md#recompute-the-report) describes coverage, units and the additional inputs needed to score predictions again.
+
 We reran the original and [AnyHand](https://github.com/chen-si-cs/AnyHand) RGB checkpoints on the same 3,960 FreiHAND evaluation images. We held the input tensors fixed within each pair. HaMeR used full 224-pixel square crops. WiLoR reused 3,959 detections and one full-image fallback. PA-J and PA-V are separately aligned joint and vertex errors in mm. F-scores use aligned surfaces. The paper column quotes [AnyHand, Table 2](https://arxiv.org/pdf/2603.25726#page=7).
 
 | Upstream | PA-J | PA-V | F@5 | F@15 | PA-V after replay | Paper PA-V |

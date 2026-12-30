@@ -128,7 +128,7 @@ def summarize(stage):
     }
 
 
-def render_review(engine, data, raw, compare, interpolate, update):
+def render_review(engine, data, raw, compare, interpolate, update, *, lang="zh"):
     import av
 
     timeline = data["timeline"]
@@ -209,6 +209,7 @@ def render_review(engine, data, raw, compare, interpolate, update):
                     span,
                     held_from[i],
                     native,
+                    lang=lang,
                 )
                 frame = av.VideoFrame.from_ndarray(pic, format="rgb24")
                 frame.pts, frame.time_base = int(pts[i]), clock
@@ -309,9 +310,11 @@ def overlay(bgr, v, k, box, faces):
 
 
 @lru_cache(maxsize=16)
-def font(size, bold=False):
+def font(size, bold=False, lang="zh"):
     from PIL import ImageFont
 
+    if lang == "en":
+        return ImageFont.load_default(size=size)
     names = [
         "msyhbd.ttc" if bold else "msyh.ttc",
         "NotoSansCJK-Regular.ttc",
@@ -330,25 +333,31 @@ def font(size, bold=False):
     raise ValueError("生成中文视频字幕需要微软雅黑或 Noto Sans CJK 字体")
 
 
-def compose(bgr, panels, metrics, compare, timeline, i, span, held_from, native=False):
+def compose(bgr, panels, metrics, compare, timeline, i, span, held_from, native=False, *, lang="zh"):
     from PIL import Image, ImageDraw
 
     pic = Image.new("RGB", (WIDTH, HEIGHT), "#f4f5ef")
     draw = ImageDraw.Draw(pic)
+    en = lang == "en"
 
     def label(x, y, text, size=18, color=INK, bold=False, anchor="lm"):
-        draw.text((x, y), text, fill=color, font=font(size, bold), anchor=anchor)
+        draw.text((x, y), text, fill=color, font=font(size, bold, lang), anchor=anchor)
 
     draw.rectangle((0, 0, WIDTH, 55), fill=INK)
     for x in (22, 32, 42):
         draw.polygon([(x, 38), (x + 7, 16), (x + 13, 16), (x + 6, 38)], fill=SIGNAL)
     label(66, 27, "Manoify", 25, "white", True)
-    label(218, 27, "拟合阶段对照" if compare else "原片与手部重建", 20, "#eaebe6")
+    title = "拟合阶段对照" if compare else "原片与手部重建"
+    if en:
+        title = "Fit stages" if compare else "Hand reconstruction"
+    label(218, 27, title, 20, "#eaebe6")
     n = len(timeline["states"])
     state = timeline["states"][i]
-    mark = STATES[state] + ("  /  插值" if span and span[0] != span[1] else "")
+    mark = ({"fit": "Fitted", "skip": "Skipped", "miss": "Lost", "invalid": "Invalid"} if en else STATES)[state]
+    if span and span[0] != span[1]:
+        mark += " / Interpolated" if en else "  /  插值"
     if held_from is not None:
-        mark += f"  /  保持帧 {held_from}"
+        mark += f" / Held {held_from}" if en else f"  /  保持帧 {held_from}"
     label(
         WIDTH - 418,
         27,
@@ -361,7 +370,7 @@ def compose(bgr, panels, metrics, compare, timeline, i, span, held_from, native=
     label(
         WIDTH - 20,
         27,
-        f"{timeline['seconds'][i]:.3f} s      源帧  {i:04} / {n - 1:04}",
+        f"{timeline['seconds'][i]:.3f} s      {'Source frame' if en else '源帧'}  {i:04} / {n - 1:04}",
         19,
         "white",
         False,
@@ -374,6 +383,12 @@ def compose(bgr, panels, metrics, compare, timeline, i, span, held_from, native=
         if compare
         else ["原始画面", "MANO 网格", "原片局部叠加"]
     )
+    if en:
+        heads = (
+            ["Source", "Native MANO", "Current fit"] if native
+            else ["Initial pose", "Current fit", "Collision refinement"] if compare
+            else ["Source", "MANO mesh", "Image overlay"]
+        )
     rgb = Image.fromarray(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB))
     rgb.thumbnail((W, H))
     for col, title in enumerate(heads):
@@ -389,9 +404,9 @@ def compose(bgr, panels, metrics, compare, timeline, i, span, held_from, native=
             pic.paste(Image.fromarray(panels[col if compare else col - 1]), (x, top))
         elif col == 0:
             pic.paste(rgb, (x + (W - rgb.width) // 2, top + (H - rgb.height) // 2))
-            label(x + W - 10, 83, "仅显示原片", 17, MUTED, False, "rm")
+            label(x + W - 10, 83, "Source only" if en else "仅显示原片", 17, MUTED, False, "rm")
         else:
-            label(x + W / 2, top + H / 2, "此帧无网格", 20, MUTED, False, "mm")
+            label(x + W / 2, top + H / 2, "No mesh for this frame" if en else "此帧无网格", 20, MUTED, False, "mm")
         if compare and metrics and metrics[col]:
             f = metrics[col]
             label(
@@ -416,20 +431,25 @@ def compose(bgr, panels, metrics, compare, timeline, i, span, held_from, native=
         hint = f"沿用源帧 {held_from} 的网格   ·   已保持 {i - held_from} 帧，不计入误差统计或标注"
     elif state != "fit":
         hint = "插值预览   ·   没有独立观测，不计入误差统计或标注"
+    if en:
+        hint = "Image projection  /  3D view follows the hand"
+        if compare:
+            hint = "Same view and scale  /  Reprojection and intersection length  /  Intersections in red"
+        if native:
+            hint = "Wrist-relative  /  Same view and scale  /  Intersections in red"
+        if not span:
+            hint = "No fit at this source time"
+        elif held_from is not None:
+            hint = f"Frame {held_from} held for {i - held_from} frames. Excluded from scores and annotations."
+        elif state != "fit":
+            hint = "Interpolated preview only. Excluded from scores and annotations."
     label(18, 511, hint, 18, MUTED)
     if not compare and metrics and metrics[0]:
         f = metrics[-1] if native else metrics[0]
-        label(
-            WIDTH - 18,
-            511,
-            f"关节偏移  {f['mean']:.2f} mm     自穿插  {f['crossing']:.2f} mm"
-            if native
-            else f"重投影  {f['mean']:.2f} px     自穿插  {f['crossing']:.2f} mm",
-            18,
-            INK,
-            False,
-            "rm",
-        )
+        metric = ("Joint shift" if en else "关节偏移") if native else ("Reprojection" if en else "重投影")
+        values = (f"{metric}  {f['mean']:.2f} {'mm' if native else 'px'}     "
+                  f"{'Intersection' if en else '自穿插'}  {f['crossing']:.2f} mm")
+        label(WIDTH - 18, 511, values, 18, INK, False, "rm")
     draw.rectangle((16, 539, WIDTH - 16, 543), fill="#d2d4ce")
     draw.rectangle((16, 539, 16 + round((WIDTH - 32) * (i + 1) / n), 543), fill=SIGNAL)
     return np.asarray(pic)

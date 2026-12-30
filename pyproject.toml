@@ -36,5 +36,4 @@ packages = ["manoify", "manoify.workbench", "manoify.examples"]
 "manoify.examples" = ["hand.json", "hand3d.json"]
 
 [tool.setuptools.data-files]
-"share/doc/manoify" = ["ARCHITECTURE.md", "ARCHITECTURE.zh-CN.md", "THIRD_PARTY_NOTICES.md", "CITATION.cff"]
-"share/doc/manoify/docs/assets" = ["docs/assets/architecture.png", "docs/assets/video.png", "docs/assets/contact.png"]
+"share/doc/manoify" = ["THIRD_PARTY_NOTICES.md", "CITATION.cff"]
