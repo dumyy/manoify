@@ -59,7 +59,9 @@ print(result["route"])
 
 ## 本地标注工作台
 
-![FreiHAND 右手掌心朝向相机，左侧叠加 RTMPose 关键点，中间为拟合的 MANO 网格，右侧检查重投影](docs/assets/workbench.png)
+![工作台旋转拟合后的右手，切换线框，对比 FreiHAND 原图与网格叠加效果，再回放拟合过程](docs/assets/workbench.gif)
+
+[查看静态图](docs/assets/workbench.png) · [多视角演示](docs/visualizations/README.zh-CN.md#同步机位与时序) · [抓握演示](docs/visualizations/README.zh-CN.md#手物接触)
 
 图中**右手掌心朝向相机，拇指在画面右侧**。工作台从 RGB 照片提取 RTMPose 的 21 个关键点，再拟合 MANO。可以回放迭代过程、旋转网格检查拇指，或导出标注。[查看图片来源、示例库配置和 DexYCB 实例](docs/visualizations/README.zh-CN.md)。
 
@@ -73,7 +75,7 @@ manoify models check mano rtmpose --side right
 manoify-workbench --open
 ```
 
-选择「导入」，打开右手照片，框住手腕和所有指尖，点「开始拟合」。通过「导出 → JSON」保存可编辑标注。要复现上图，请按[示例库说明](docs/visualizations/README.zh-CN.md)登记自己下载的 FreiHAND 评测压缩包。工作台也提供英文界面，启动时加 `--lang en`。
+选择「导入」，打开右手照片，框住手腕和所有指尖，点「开始拟合」。通过「导出 → JSON」保存可编辑标注。要试用动图中的掌心示例，请按[示例库说明](docs/visualizations/README.zh-CN.md)登记自己下载的 FreiHAND 评测压缩包。工作台也提供英文界面，启动时加 `--lang en`。
 
 - **视频**　跟踪单手。HaMeR、WiLoR 及其 AnyHand 版本提供腕相对三维姿态。RTMPose 提供二维观测，用于重投影拟合和腕部平移估计。两条路径都可选共享手型和时序优化。
 - **设备**　工作台优先使用 CUDA，启动前设置 `MANOIFY_DEVICE=cpu` 可强制使用 CPU。右侧「检查」显示各阶段设备，详见[配置说明](docs/workbench.md#计算设备)。
@@ -94,6 +96,6 @@ manoify-workbench --open
 
 ## 许可与致谢
 
-拟合思路来自 [SMPLify](https://smplify.is.tue.mpg.de/) 和 [SMPLify-X](https://github.com/vchoutas/smplify-x)。本项目独立实现求解器，通过另行安装的 smplx 使用 MANO。代码和自制示例使用 [MIT 许可](LICENSE)。外部模型、数据及依赖各自适用原许可。[工作台截图中的数据集图像](docs/visualizations/README.zh-CN.md#图像来源)沿用原数据条款。
+拟合思路来自 [SMPLify](https://smplify.is.tue.mpg.de/) 和 [SMPLify-X](https://github.com/vchoutas/smplify-x)。本项目独立实现求解器，通过另行安装的 smplx 使用 MANO。代码和自制示例使用 [MIT 许可](LICENSE)。外部模型、数据及依赖各自适用原许可。[工作台演示中的数据集图像](docs/visualizations/README.zh-CN.md#图像来源)沿用原数据条款。
 
 [第三方声明](THIRD_PARTY_NOTICES.md) · [引用](CITATION.cff) · [贡献指南](CONTRIBUTING.md)

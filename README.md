@@ -59,7 +59,9 @@ See [automatic selection and explicit sources](docs/fitting.md#unified-predictio
 
 ## Local annotation workbench
 
-![A right palm from FreiHAND with RTMPose landmarks, the fitted MANO surface and a reprojection check](docs/assets/workbench-en.png)
+![The workbench rotates a fitted hand, reveals its wireframe, compares the mesh with the FreiHAND photo and replays the fit](docs/assets/workbench-en.gif)
+
+[Still image](docs/assets/workbench-en.png) · [Multi-view demo](docs/visualizations/README.md#synchronized-cameras-and-time) · [Grasp demo](docs/visualizations/README.md#hand-object-contact)
 
 The **right palm** faces the camera, with the thumb on the right. The workbench runs RTMPose on the photo and fits MANO to 21 landmarks. Replay the fit, rotate the mesh to inspect the thumb, or export the annotation. [See the input and the DexYCB examples](docs/visualizations/README.md).
 
@@ -73,7 +75,7 @@ manoify models check mano rtmpose --side right
 manoify-workbench --lang en --open
 ```
 
-Choose **Import**, select a right-hand photo, box the wrist and fingertips and click **Fit**. Save an editable annotation with **Export → JSON**. To reproduce the screenshot, [register your FreiHAND evaluation ZIP](docs/visualizations/README.md).
+Choose **Import**, select a right-hand photo, box the wrist and fingertips and click **Fit**. Save an editable annotation with **Export → JSON**. To try the palm demo, [register your FreiHAND evaluation ZIP](docs/visualizations/README.md).
 
 - **Video** — Track one hand. HaMeR and WiLoR, including AnyHand variants, supply wrist-relative poses. RTMPose supplies 2D landmarks for reprojection and estimated translation. Shared shape and temporal refinement are optional.
 - **Compute** — The workbench prefers CUDA when available. Set `MANOIFY_DEVICE=cpu` before launch to force CPU execution. The inspector shows the device for each model stage.
@@ -94,6 +96,6 @@ On 3,960 FreiHAND images, fitting the same augmented Graphormer predictions dire
 
 The fitting approach was inspired by [SMPLify](https://smplify.is.tue.mpg.de/) and [SMPLify-X](https://github.com/vchoutas/smplify-x). This implementation uses its own solver and a separately installed [smplx](https://github.com/vchoutas/smplx) backend for MANO.
 
-The original code and synthetic example in this repository use the [MIT License](LICENSE). External models, software and data retain their own licenses. [Workbench screenshots](docs/visualizations/README.md#image-credits) contain dataset imagery under separate terms. No MANO files, dataset archives or learned weights are bundled. For research using MANO, cite Romero, Tzionas and Black, [Embodied Hands](https://mano.is.tue.mpg.de/), 2017.
+The original code and synthetic example in this repository use the [MIT License](LICENSE). External models, software and data retain their own licenses. [Workbench demos](docs/visualizations/README.md#image-credits) contain dataset imagery under separate terms. No MANO files, dataset archives or learned weights are bundled. For research using MANO, cite Romero, Tzionas and Black, [Embodied Hands](https://mano.is.tue.mpg.de/), 2017.
 
 [Third-party notices](THIRD_PARTY_NOTICES.md) · [Cite this project](CITATION.cff) · [Contribute](CONTRIBUTING.md)
