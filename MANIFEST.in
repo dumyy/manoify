@@ -3,7 +3,6 @@ include CHANGELOG.md
 include README.zh-CN.md docs/workbench.md
 include docs/fitting.md docs/fitting.zh-CN.md docs/interaction-datasets.md
 include workbench/*.py workbench/*.js workbench/*.css workbench/*.html workbench/*.svg
-include docs/assets/overview.png docs/assets/overview.zh-CN.png
 include docs/benchmark.md
 include docs/predictors.md
 include examples/hand.json examples/preview.png examples/hand3d.json examples/preview3d.png

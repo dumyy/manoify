@@ -4,7 +4,29 @@
 
 Manoify turns hand keypoints, meshes and network predictions into editable MANO annotations. Fit new observations or replay existing MANO parameters directly.
 
-[![Manoify architecture. Fit 2D keypoints, 3D joints or hand meshes in a single frame, across calibrated views or over time. Native MANO parameters can bypass fitting. Both paths produce MANO45 annotations.](docs/assets/overview.png)](ARCHITECTURE.md)
+```text
+RGB images or video → Optional predictors
+                      ├─ RTMPose                 → 2D keypoints
+                      ├─ A2J-Transformer+        → 3D joints
+                      ├─ MobRecon / Graphormer   → Mesh
+                      └─ HaMeR / WiLoR           → MANO parameters
+
+Predictions or imported data
+  ├─ 2D keypoints + camera    → Reprojection fitting
+  ├─ 3D joints                → 3D joint fitting
+  ├─ Registered mesh          → Vertex fitting
+  ├─ Other mesh + anchors     → Surface fitting
+  └─ Native MANO parameters   → Direct replay
+             ↓
+Manoify · Optional refinement
+  ├─ Single frame   → Joint limits and self-collision
+  ├─ Multi-view     → Fuse calibrated observations
+  └─ Sequence       → Shared shape and temporal consistency
+             ↓
+MANO45 → Pose · Shape · Rotation · Translation
+       → Mesh · 21 joints
+       → Inspect · Edit · Export · Replay
+```
 
 ## Start here
 
@@ -17,7 +39,7 @@ python examples/compare.py --out runs/comparison
 
 Inspect `runs/comparison/fit/hand-0000.png` and `runs/comparison/report.json`. This example uses a lightweight skeleton and synthetic joints. It needs no learned weights. For MANO meshes, install `.[mano]` and supply [licensed model files](docs/fitting.md#set-up-mano).
 
-![Synthetic 3D landmarks and the fitted skeleton from two angles](examples/preview3d.png)
+[View the synthetic skeleton example](examples/preview3d.png)
 
 ## Choose an input
 

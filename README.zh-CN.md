@@ -4,7 +4,29 @@
 
 Manoify 将手部关键点、网格和模型预测转换为可编辑的 MANO 标注。已有 MANO 参数可以直接回放，也可以按需精修。
 
-[![Manoify 架构。二维关键点、三维关节与网格可按观测条件选择单帧、多视角或时序拟合。原生 MANO 参数可直接回放，两条路径统一输出 MANO45 标注。](docs/assets/overview.zh-CN.png)](ARCHITECTURE.zh-CN.md)
+```text
+RGB 图像或视频 → 可选预测器
+                 ├─ RTMPose                → 二维关键点
+                 ├─ A2J-Transformer+       → 三维关节
+                 ├─ MobRecon / Graphormer  → 手部网格
+                 └─ HaMeR / WiLoR          → MANO 参数
+
+模型预测或直接导入的观测
+  ├─ 二维关键点 + 相机内参  → 重投影拟合
+  ├─ 三维关节               → 三维关节拟合
+  ├─ 同拓扑网格             → 对应顶点拟合
+  ├─ 异拓扑网格 + 关节锚点  → 表面拟合
+  └─ 原生 MANO 参数         → 直接回放
+             ↓
+Manoify · 按需联合求解或精修
+  ├─ 单帧    → 关节活动范围与自碰撞约束
+  ├─ 多视角  → 融合标定相机下的观测
+  └─ 时序    → 共享手型与时序一致性
+             ↓
+MANO45 → 姿态 · 手型 · 全局旋转 · 平移
+       → 网格 · 21 个关节点
+       → 检查 · 编辑 · 导出 · 回放
+```
 
 ## 快速试跑
 
@@ -17,7 +39,7 @@ python examples/compare.py --out runs/comparison
 
 打开 `runs/comparison/fit/hand-0000.png` 和 `runs/comparison/report.json`。示例用简化骨架拟合合成关节，无需下载权重。生成 MANO 网格还需安装 `.[mano]` 并准备[授权模型文件](docs/fitting.zh-CN.md#使用-mano)。
 
-![合成三维关节及两个角度的拟合骨架](examples/preview3d.png)
+[查看合成骨架示例](examples/preview3d.png)
 
 ## 按输入选择路径
 
