@@ -1,6 +1,6 @@
 # Single-frame benchmark
 
-[Project home](../README.md) · [Technical report](paper/Manoify.pdf) · [Conversion explorer](visualizations/README.md) · [Evaluation protocol](evaluation.md)
+[Project home](../README.md) · [Technical report](paper/Manoify.pdf) · [Workbench examples](visualizations/README.md) · [Evaluation protocol](evaluation.md)
 
 ## AnyHand RGB checkpoints
 
@@ -64,7 +64,7 @@ The [WiLoR evaluation script](https://gist.github.com/rolpotamias/17cf7c5cba0bd5
 
 ### Paired conversion
 
-[Figure 2](paper/qualitative.png) shows per-vertex displacement. [Figure 3](paper/paired.png) compares that displacement with the change in aligned reference error. The [offline viewer](visualizations/README.md) lets you rotate both examples.
+[Figure 2](paper/qualitative.png) shows per-vertex displacement. [Figure 3](paper/paired.png) compares that displacement with the change in aligned reference error. The [workbench guide](visualizations/README.md) separates these figures from the interactive examples in the local application.
 
 Each block uses the same upstream meshes throughout. All joint metrics here use a common vertex regressor with tips 744, 320, 443, 555 and 672. J, V and shift use wrist alignment only. All values are in mm.
 

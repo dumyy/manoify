@@ -8,7 +8,7 @@ Manoify 将手部观测转换为可编辑的 MANO 标注。可以直接导入关
 
 **从单帧到序列。** 同步标定的 MANO 网格可以跨视角融合，同一只手的连续帧可以共享手型。原生视频预测可保留原姿态，或加入三维关节软约束、时序优化和可选的自穿插修正。
 
-[离线交互对比](docs/visualizations/README.zh-CN.md) · [方法与实验全文](docs/paper/Manoify.md) · [参考文献](docs/paper/references.bib)
+[工作台示例](docs/visualizations/README.zh-CN.md) · [方法与实验全文](docs/paper/Manoify.md) · [参考文献](docs/paper/references.bib)
 
 ## 快速试跑
 
@@ -51,16 +51,18 @@ print(result["route"])
 
 ## 本地标注工作台
 
-![工作台显示 Graphormer 关节、拟合网格与逐关节残差](docs/assets/workbench.png)
+![FreiHAND 右手掌心朝向相机，左侧叠加 RTMPose 关键点，中间为拟合的 MANO 网格，右侧检查重投影](docs/assets/workbench.png)
 
-左侧是输入的 21 个预测关节，中间是拟合网格。右侧的 **0.53 mm** 衡量拟合关节与输入点的一致性，无法据此判断网格相对真值的精度。[查看可视化示例](docs/visualizations/README.zh-CN.md)。
+图中**右手掌心朝向相机，拇指在画面右侧**。工作台从 RGB 照片提取 RTMPose 的 21 个关键点，再拟合 MANO。可以回放迭代过程、旋转网格检查拇指，或导出标注。[查看图片来源、示例库配置和 DexYCB 实例](docs/visualizations/README.zh-CN.md)。
+
+启动前将 `MANO_DIR` 设置为授权 MANO 模型目录的绝对路径。照片拟合还需将 `RTM_HAND` 指向 RTMPose 的 ONNX 文件或压缩包。工作台根据本地素材显示示例库，也可以直接导入自己的照片。
 
 ```bash
 python -m pip install ".[workbench]"
 manoify-workbench --open
 ```
 
-授权模型放在 `models/`，或在启动前设置 `MANO_DIR`。Windows 环境检查和模型路径见[安装与启动](docs/workbench.md#安装与启动)。下列功能以当前源码为准，早期 0.9.0rc1 归档只包含其中一部分。
+Windows 环境检查和模型路径见[安装与启动](docs/workbench.md#安装与启动)。下列功能以当前源码为准，早期 0.9.0rc1 归档只包含其中一部分。
 
 - **视频**　跟踪单手。HaMeR、WiLoR 及其 AnyHand 版本提供腕相对三维姿态。RTMPose 提供二维观测，用于重投影拟合和腕部平移估计。两条路径都可选共享手型和时序优化。
 - **设备**　工作台优先使用 CUDA，启动前设置 `MANOIFY_DEVICE=cpu` 可强制使用 CPU。右侧「检查」显示各阶段设备，详见[配置说明](docs/workbench.md#计算设备)。
@@ -79,4 +81,4 @@ manoify-workbench --open
 
 ## 许可与致谢
 
-拟合思路来自 [SMPLify](https://smplify.is.tue.mpg.de/) 和 [SMPLify-X](https://github.com/vchoutas/smplify-x)。本项目独立实现求解器，通过另行安装的 smplx 使用 MANO。代码和自制示例使用 [MIT 许可](LICENSE)。外部模型、数据及依赖各自适用原许可。
+拟合思路来自 [SMPLify](https://smplify.is.tue.mpg.de/) 和 [SMPLify-X](https://github.com/vchoutas/smplify-x)。本项目独立实现求解器，通过另行安装的 smplx 使用 MANO。代码和自制示例使用 [MIT 许可](LICENSE)。外部模型、数据及依赖各自适用原许可。[工作台截图中的数据集图像](docs/visualizations/README.zh-CN.md#图像来源)沿用原数据条款。

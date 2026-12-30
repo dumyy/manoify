@@ -8,7 +8,7 @@ Manoify turns hand observations into editable MANO annotations. Import keypoints
 
 **From one frame to a sequence.** Fuse synchronized, calibrated MANO meshes or share hand shape across a track. For native video predictions, keep the original pose or refine it with soft 3D targets, temporal consistency and optional self-collision penalties.
 
-[Explore three fits offline](docs/visualizations/README.md) · [Read the methods and results](docs/paper/Manoify.md) · [References](docs/paper/references.bib)
+[Explore the workbench](docs/visualizations/README.md) · [Read the methods and results](docs/paper/Manoify.md) · [References](docs/paper/references.bib)
 
 ## Start here
 
@@ -51,16 +51,18 @@ See [automatic selection and explicit sources](docs/fitting.md#unified-predictio
 
 ## Local annotation workbench
 
-![Graphormer joints, fitted MANO surface and joint residuals in the workbench](docs/assets/workbench.png)
+![A right palm from FreiHAND with RTMPose landmarks, the fitted MANO surface and a reprojection check](docs/assets/workbench.png)
 
-Here the workbench fits 21 predicted joints. The **0.53 mm** residual measures agreement with those joints. It says nothing about accuracy against a ground-truth mesh. [See the annotated examples](docs/visualizations/README.md).
+The **right palm** faces the camera, with the thumb on the right. The workbench runs RTMPose on the photo and fits MANO to 21 landmarks. Replay the fit, rotate the mesh to inspect the thumb, or export the annotation. [See the input and the DexYCB examples](docs/visualizations/README.md).
+
+Before launch, set `MANO_DIR` to the absolute path of your licensed MANO models. For the photo route, set `RTM_HAND` to the RTMPose ONNX model or archive. The gallery appears when local sample data are available. You can also import your own photo.
 
 ```bash
 python -m pip install ".[workbench]"
 manoify-workbench --open
 ```
 
-Set `MANO_DIR` before launch if your licensed models are outside `models/`. Use [the setup guide](docs/workbench.md) for the Windows import check and local model paths. The current source includes changes after the archived 0.9.0rc1 candidate.
+See [the setup guide](docs/workbench.md) for the Windows import check and model paths. The current source includes changes after the archived 0.9.0rc1 candidate.
 
 - **Video** — Track one hand. HaMeR and WiLoR, including AnyHand variants, supply wrist-relative poses. RTMPose supplies 2D landmarks for reprojection and estimated translation. Shared shape and temporal refinement are optional.
 - **Compute** — The workbench prefers CUDA when available. Set `MANOIFY_DEVICE=cpu` before launch to force CPU execution. The inspector shows the device for each model stage.
@@ -79,4 +81,4 @@ On 3,960 FreiHAND images, fitting the same augmented Graphormer predictions dire
 
 The fitting approach was inspired by [SMPLify](https://smplify.is.tue.mpg.de/) and [SMPLify-X](https://github.com/vchoutas/smplify-x). This implementation uses its own solver and a separately installed [smplx](https://github.com/vchoutas/smplx) backend for MANO.
 
-The original code and synthetic example in this repository use the [MIT License](LICENSE). External models, software and data retain their own licenses. No MANO files, captured datasets or learned weights are bundled. For research using MANO, cite Romero, Tzionas and Black, [Embodied Hands](https://mano.is.tue.mpg.de/), 2017.
+The original code and synthetic example in this repository use the [MIT License](LICENSE). External models, software and data retain their own licenses. [Workbench screenshots](docs/visualizations/README.md#image-credits) contain dataset imagery under separate terms. No MANO files, dataset archives or learned weights are bundled. For research using MANO, cite Romero, Tzionas and Black, [Embodied Hands](https://mano.is.tue.mpg.de/), 2017.

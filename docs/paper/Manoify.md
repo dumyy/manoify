@@ -2,7 +2,7 @@
 
 *Manoify project · 30 December 2026 · Technical report · Research snapshot 0.9.0.dev1 · [Project source](../../README.md)*
 
-[Typeset PDF](Manoify.pdf) · [Interactive figures](../visualizations/README.md) · [References](references.bib)
+[Typeset PDF](Manoify.pdf) · [Workbench guide](../visualizations/README.md) · [References](references.bib)
 
 ## Abstract
 
