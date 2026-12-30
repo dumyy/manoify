@@ -4,29 +4,7 @@
 
 Manoify turns hand keypoints, meshes and network predictions into editable MANO annotations. Fit new observations or replay existing MANO parameters directly.
 
-```text
-RGB images or video → Optional predictors
-                      ├─ RTMPose                 → 2D keypoints
-                      ├─ A2J-Transformer+        → 3D joints
-                      ├─ MobRecon / Graphormer   → Mesh
-                      └─ HaMeR / WiLoR           → MANO parameters
-
-Predictions or imported data
-  ├─ 2D keypoints + camera    → Reprojection fitting
-  ├─ 3D joints                → 3D joint fitting
-  ├─ Registered mesh          → Vertex fitting
-  ├─ Other mesh + anchors     → Surface fitting
-  └─ Native MANO parameters   → Direct replay
-             ↓
-Manoify · Optional refinement
-  ├─ Single frame   → Joint limits and self-collision
-  ├─ Multi-view     → Fuse calibrated observations
-  └─ Sequence       → Shared shape and temporal consistency
-             ↓
-MANO45 → Pose · Shape · Rotation · Translation
-       → Mesh · 21 joints
-       → Inspect · Edit · Export · Replay
-```
+![Manoify fits 2D landmarks, 3D joints or meshes across frames and views. Native MANO parameters can be replayed directly.](docs/assets/manoify.png)
 
 ## Start here
 
