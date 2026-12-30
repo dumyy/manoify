@@ -1,5 +1,7 @@
 # Fit, replay and evaluate
 
+[Project home](../README.md) · [Paired conversion](benchmark.md#paired-conversion) · [Visual examples](visualizations/README.md) · [Report](paper/Manoify.pdf)
+
 Use [stage comparisons](predictors.md#compare-stages) to compare upstream inference, conversion and optional refinement. The older `manoify.evaluate` command reports a paired change before PA. The new command also pairs PA-valid IDs separately and records the excluded IDs.
 
 三维关节直接调用 `fit_3d` 默认 Adam 180 步，自动模式默认 LM 15 步。历史 21 点网格恢复实验另设 30 维 PCA、LM 30 步、先验 10 和统一关节回归器。通用评分的 PA 只允许正旋转。FreiHAND 官方风格评分可能包含反射，分片工具提供单独的 `orthogonal` 统计。

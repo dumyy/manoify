@@ -1,10 +1,14 @@
 # Manoify — A Unified MANO Fitting and Hand Annotation Framework
 
-[English](README.md) · [拟合指南](docs/fitting.zh-CN.md) · [工作台](docs/workbench.md) · [工程架构](ARCHITECTURE.zh-CN.md) · [评测结果](docs/benchmark.md) · [版本记录](CHANGELOG.md)
+[English](README.md) · [技术报告 PDF](docs/paper/Manoify.pdf) · [可视化](docs/visualizations/README.zh-CN.md) · [工程架构](ARCHITECTURE.zh-CN.md) · [拟合指南](docs/fitting.zh-CN.md) · [工作台](docs/workbench.md) · [评测](docs/benchmark.md) · [版本](CHANGELOG.md)
 
-Manoify 将手部关键点、网格和模型预测转换为可编辑的 MANO 标注。已有 MANO 参数可以直接回放，也可以按需精修。
+Manoify 将手部观测转换为可编辑的 MANO 标注。可以直接导入关节或网格，用[预测模型](docs/predictors.md#中文使用)处理图片和视频，也可以直接回放已有 MANO 参数。
 
-![Manoify 从二维关键点、三维关节或网格拟合 MANO 标注，支持单帧、多视角和时序拟合。原生 MANO 参数可直接回放。](docs/assets/manoify.png)
+![二维点、三维关节、同拓扑网格及带锚点的异拓扑表面进入拟合。原生参数也可直接回放。](docs/assets/manoify.png)
+
+**从单帧到序列。** 同步标定的 MANO 网格可以跨视角融合，同一只手的连续帧可以共享手型。原生视频预测可保留原姿态，或加入三维关节软约束、时序优化和可选的自穿插修正。
+
+[离线交互对比](docs/visualizations/README.zh-CN.md) · [方法与实验全文](docs/paper/Manoify.md) · [参考文献](docs/paper/references.bib)
 
 ## 快速试跑
 
@@ -47,6 +51,10 @@ print(result["route"])
 
 ## 本地标注工作台
 
+![工作台显示 Graphormer 关节、拟合网格与逐关节残差](docs/assets/workbench.png)
+
+左侧是输入的 21 个预测关节，中间是拟合网格。右侧的 **0.53 mm** 衡量拟合关节与输入点的一致性，无法据此判断网格相对真值的精度。[查看可视化示例](docs/visualizations/README.zh-CN.md)。
+
 ```bash
 python -m pip install ".[workbench]"
 manoify-workbench --open
@@ -56,6 +64,7 @@ manoify-workbench --open
 
 - **视频**　跟踪单手。HaMeR、WiLoR 及其 AnyHand 版本提供腕相对三维姿态。RTMPose 提供二维观测，用于重投影拟合和腕部平移估计。两条路径都可选共享手型和时序优化。
 - **设备**　工作台优先使用 CUDA，启动前设置 `MANOIFY_DEVICE=cpu` 可强制使用 CPU。右侧「检查」显示各阶段设备，详见[配置说明](docs/workbench.md#计算设备)。
+- **手物交互**　[查看接触预测与锚点](docs/visualizations/README.zh-CN.md#手物接触)。物体坐标系下的防滑还需要相机内参、物体距离场和同步物体位姿。
 
 ## 如何理解评测结果
 

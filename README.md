@@ -1,10 +1,14 @@
 # Manoify — A Unified MANO Fitting and Hand Annotation Framework
 
-[中文说明](README.zh-CN.md) · [Fitting guide](docs/fitting.md) · [Workbench](docs/workbench.md) · [Architecture](ARCHITECTURE.md) · [Benchmarks](docs/benchmark.md) · [Changes](CHANGELOG.md)
+[中文说明](README.zh-CN.md) · [Report (PDF)](docs/paper/Manoify.pdf) · [Visual guide](docs/visualizations/README.md) · [Architecture](ARCHITECTURE.md) · [Fitting](docs/fitting.md) · [Workbench](docs/workbench.md) · [Results](docs/benchmark.md) · [Changes](CHANGELOG.md)
 
-Manoify turns hand keypoints, meshes and network predictions into editable MANO annotations. Fit new observations or replay existing MANO parameters directly.
+Manoify turns hand observations into editable MANO annotations. Import keypoints or meshes, run a [predictor](docs/predictors.md) on an image or video, or replay existing MANO parameters directly.
 
-![Manoify fits 2D landmarks, 3D joints or meshes across frames and views. Native MANO parameters can be replayed directly.](docs/assets/manoify.png)
+![2D and 3D points, registered meshes and anchored surfaces enter fitting. Compatible MANO parameters also support direct replay.](docs/assets/manoify.png)
+
+**From one frame to a sequence.** Fuse synchronized, calibrated MANO meshes or share hand shape across a track. For native video predictions, keep the original pose or refine it with soft 3D targets, temporal consistency and optional self-collision penalties.
+
+[Explore three fits offline](docs/visualizations/README.md) · [Read the methods and results](docs/paper/Manoify.md) · [References](docs/paper/references.bib)
 
 ## Start here
 
@@ -47,6 +51,10 @@ See [automatic selection and explicit sources](docs/fitting.md#unified-predictio
 
 ## Local annotation workbench
 
+![Graphormer joints, fitted MANO surface and joint residuals in the workbench](docs/assets/workbench.png)
+
+Here the workbench fits 21 predicted joints. The **0.53 mm** residual measures agreement with those joints. It says nothing about accuracy against a ground-truth mesh. [See the annotated examples](docs/visualizations/README.md).
+
 ```bash
 python -m pip install ".[workbench]"
 manoify-workbench --open
@@ -56,6 +64,7 @@ Set `MANO_DIR` before launch if your licensed models are outside `models/`. Use 
 
 - **Video** — Track one hand. HaMeR and WiLoR, including AnyHand variants, supply wrist-relative poses. RTMPose supplies 2D landmarks for reprojection and estimated translation. Shared shape and temporal refinement are optional.
 - **Compute** — The workbench prefers CUDA when available. Set `MANOIFY_DEVICE=cpu` before launch to force CPU execution. The inspector shows the device for each model stage.
+- **Hand–object contact** — [Review contact predictions and anchors](docs/visualizations/README.md#hand-object-contact). Object-relative slip constraints require camera intrinsics, a distance field and synchronized object poses.
 
 ## Reading the results
 

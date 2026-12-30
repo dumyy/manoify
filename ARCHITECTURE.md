@@ -1,6 +1,6 @@
 # Manoify architecture
 
-[中文版](ARCHITECTURE.zh-CN.md) · Current source
+[中文版](ARCHITECTURE.zh-CN.md) · [Home](https://github.com/dumyy/manoify/blob/main/README.md) · [Fitting](https://github.com/dumyy/manoify/blob/main/docs/fitting.md) · [Visual guide](https://github.com/dumyy/manoify/blob/main/docs/visualizations/README.md) · [Technical report](https://github.com/dumyy/manoify/blob/main/docs/paper/Manoify.pdf)
 
 Manoify converts hand observations into editable MANO parameters. Use the Python library or CLI for landmarks and meshes. Single images can use interchangeable predictors. Videos use tracked image crops for native MANO inference or 2D landmark fitting. Existing MANO45 exports go straight to the decoder.
 
@@ -8,30 +8,19 @@ Manoify converts hand observations into editable MANO parameters. Use the Python
 
 ## How a request travels through the system
 
-```mermaid
-flowchart TD
-    PY["Python · manoify.fit"] --> AD["adapters.py · normalize and route"]
-    PRED["Optional image predictor"] -->|Parameters, vertices or landmarks| PY
-    API -->|3D photo| PRED
-    CLI["CLI · __main__.py"] --> AD
-    UI["Browser · workbench/app.js"] --> API["server.py and Engine"]
-    API --> IMG["Images or video · detection, tracking, landmarks"]
-    IMG --> SOL["Solver for the selected input"]
-    API --> IO["annotations.py · Structured observations and workbench export"]
-    IO --> SOL
-    IO -->|Saved parameters| REPLAY
-    FIT --> IO
-    AD --> SOL
-    SOL <-->|Geometry and residuals per iteration| MODEL["models.py · MANO forward model"]
-    SOL --> FIT["Pose, shape and rigid transform per hand"]
-    FIT --> EXPORT["mesh.py · export MANO45"]
-    AD -->|Existing MANO45| REPLAY["Replay"]
-    EXPORT --> REPLAY
-    REPLAY --> GEO["Joints and vertices"]
-    FIT --> GEO
-    GEO --> EVAL["evaluate.py and benchmarks/"]
-    REF["Independent reference labels"] --> EVAL
-```
+![Python, CLI and workbench entry points branch into observation fitting or direct parameter replay](docs/assets/architecture.png)
+
+Choose the entry point first. The library and CLI share automatic routing. The workbench dispatches by media type and calls the corresponding fitting or replay path.
+
+| Input | Entry in the code | Next step |
+| --- | --- | --- |
+| Python or CLI data | `adapters._auto_input` | Normalize the observation, select a solver or decode a compatible record |
+| RGB image | `Engine.photo` or `Engine.media` | Predict parameters, vertices or joints. RTMPose follows the 2D path |
+| Imported observations | `annotations.observations` | `Engine.solve` fits points or registered vertices. `Engine.multi` fuses synchronized registered meshes |
+| Saved workbench record | `Engine.restore` | Decode without fitting and restore the available observations |
+| Video | `Engine.media` | Follow the [two video paths](#video-in-the-workbench) |
+
+`annotations.export` writes a result on request. A landmark edit triggers a new fit only on request. Evaluation runs separately.
 
 - **Python** exposes the API through `manoify/__init__.py`. `fit(data, model=model, mode="auto")` selects a path in `adapters.py` and reports it in `route`. The positional call `fit(model, points, camera)` invokes the 2D solver directly.
 - **CLI** reads files and options in `manoify/__main__.py`. The `--auto` flag shares the Python routing logic and writes `route.json`.
@@ -67,32 +56,18 @@ Explicit `source="hamer"` or `"wilor"` selects the `pred_vertices` adapter in `a
 - **3D tracks** can share shape. The `offsets` mode in `sequence.py` also models differences in joint definitions. Corrections apply to predicted joints while MANO still defines the surface.
 - **Synchronized meshes** supply `hand_id`, `sync_id`, `camera_id` and a `camera_to_world` rotation per row in `views`. `multiview.prepare_views` groups by hand and time, rotates active meshes into common axes and centers them at the wrist. The fused result preserves world orientation. Absolute world position requires additional information. `views.weights` can exclude observations. Trace the rows with `route.input_rows` and `route.skipped_rows`. Use `sequence="shape"` for shared shape or `"smooth"` to add weak temporal regularization.
 - **Geometry refinement** uses `joint.py`, `kinematics.py`, `surface.py` and `collision.py` for optional kinematic and self-penetration constraints. `standard` applies a penetration-depth pass. For unresolved cases, `annotation` retries from the original solution with a local signed distance field and the same displacement budget.
-- **Video hand-object contact** starts a separate job from a temporal fit. `interaction.py` runs local TactoHand inference and aligns probabilities by hand and source frame. `grasp.py` selects anchors and stabilizes finger spacing with self-intersection penalties. Calibrated object motion and a signed distance field enable object-relative slip penalties. The source tree keeps precomputed scenes in a separate read-only viewer under `demos/replay`. The workbench API and installation package do not serve these scenes.
-
-`workbench/objects.py` validates poses, generates an object display mesh from a signed distance field and estimates local grip motion. Each continuous grasp has a separate reference constellation. Rigid alignment to the current hand anchors gives a soft residual during refinement. Native MANO tracks remain wrist-relative. Calibrated meshes can be displayed separately. Slip constraints require a distance field, synchronized object transforms and a camera-space hand track.
 - **Optional calibration** lives in `calibration.py` and `regional.py`. Learning correspondences requires paired surfaces. Estimating multiview mesh error requires a quality profile. The geometric fitting paths can operate on unseen subjects without calibration.
 
 ## Video in the workbench
 
-```mermaid
-flowchart TD
-    V["Source video"] --> S["Sample by stride"]
-    S --> T["Track one hand or use fixed ROI"]
-    T --> P["Crop, transform intrinsics, RTMPose"]
-    T --> N["HaMeR or WiLoR · native MANO"]
-    N -->|Direct| O
-    N --> M["Soft 3D targets and temporal terms"]
-    M -->|Optional shared shape and collision penalty| O
-    P --> F["Usable landmarks"]
-    F --> A["Per-frame fit"]
-    A -->|Joint solve| B["Share shape with optional temporal terms"]
-    B --> O["Fitted samples with source frame IDs"]
-    A -->|Independent fits| O
-    V --> R["Source review"]
-    O --> R
-    O --> D["Export parameters and meshes"]
-    R --> H["Interpolate short gaps or hold"]
-```
+![After sampling and tracking, 2D reprojection fitting and native 3D prediction lead to separate sequence modes](docs/assets/video.png)
+
+| Route | What changes during optimization | Coordinates |
+| --- | --- | --- |
+| RTMPose | Independent fits, shared shape, or shared shape with temporal terms | Wrist translation in the input camera frame. Estimated intrinsics limit metric accuracy |
+| HaMeR or WiLoR | `direct` keeps the prediction. `smooth` optimizes pose and rotation. `temporal` also fixes shape to the track median. `physical` adds self-collision penalties | Wrist relative until a calibrated placement step |
+
+Fewer than 3 valid native samples trigger direct playback. Correcting a **2D** observation and requesting a refit runs the sequence again. The native 3D path uses the network joints as soft targets. Neither route exports held or interpolated display frames as new fits.
 
 **Native video.** `native_video.py` mirrors left crops and conjugates predicted rotations back into the left hand frame. `Engine.native_sequence` decodes the original wrist-relative joints for comparison. Direct playback keeps the prediction. Refinement updates 45 local pose coordinates and rotation with soft 3D targets and joint second differences on contiguous samples. Shared modes use the median shape over the track. Physical mode adds separation planes. Optional grasp stabilization solves again from the initial prediction. Ordinary native video uses zero wrist translation. With a calibrated object, `interaction.position_track` estimates wrist translation from image landmarks while the original 3D observations stay wrist-relative.
 
@@ -100,6 +75,18 @@ flowchart TD
 2. `Engine.solve` fits usable observations with a 30D PCA pose. In temporal mode, `video.continuous_seed` chooses a consistent set of initial poses. `video.refine_sequence` jointly optimizes shared shape and per-frame pose, rotation and wrist position. Temporal terms penalize changes in velocity for wrist-relative joints and the wrist. They account for sampling intervals and break at long gaps.
 3. `app.js` and `view.js` display observations, projections and 3D results. Refitting after a landmark edit solves the video sequence again. `review.py` and `review.js` distinguish fitted, skipped, missed and invalid samples.
 4. Source review follows the original timeline. It can interpolate between successful fits separated by at most twice the stride. Longer gaps and the tail hold the last fit. Before the first fit only the source appears. A separate mode holds across all gaps. Interpolated and held poses are display-only and never add fitted samples or editable observations.
+
+## Physical refinement and contact
+
+![Predicted contact probability on the palm, calibrated drill and four projected anchors](docs/assets/contact.png)
+
+The palm view shows TactoHand probabilities from low (blue) to high (red). At right, four green dots mark selected anchors projected onto another view of the same grasp. The object pose comes from calibration. A high probability alone cannot locate the object.
+
+- **Hand geometry.** Joint limits and self-intersection checks use the hand model alone. The report describes the separate post-fit correction in Section 3.10.
+- **Video only.** `interaction.analyze` aligns external predictions to the source frame IDs. A contact map needs no object. Eligible temporal fits can stabilize finger spacing or estimate a local rigid grip with at least three non-collinear anchors. Native stabilization restarts from the network prediction.
+- **Calibrated object.** With intrinsics, a signed distance field and an object-to-camera transform per frame, the solver penalizes penetration and sliding in object coordinates. For native predictions, 2D landmarks place the wrist. The finger target remains 3D. Displaying a mesh alone runs no contact solver.
+
+The workbench loads locally configured examples through `server.replay_grasp` and `Engine.restore`. [See a saved example](https://github.com/dumyy/manoify/blob/main/docs/visualizations/README.md#hand-object-contact) and [prepare the required inputs](https://github.com/dumyy/manoify/blob/main/docs/interaction-datasets.md). Example videos, weights and scene files are separate from the package.
 
 ## Output and replay
 

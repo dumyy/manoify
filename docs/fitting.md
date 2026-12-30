@@ -1,6 +1,6 @@
 # Fitting and conversion guide
 
-[Project home](../README.md) · [中文版](fitting.zh-CN.md) · [Workbench](workbench.md) · [Evaluation](evaluation.md)
+[Project home](../README.md) · [中文版](fitting.zh-CN.md) · [Workbench](workbench.md) · [Evaluation](evaluation.md) · [Architecture](../ARCHITECTURE.md) · [Visual examples](visualizations/README.md) · [Equations](paper/Manoify.pdf)
 
 Run the examples from the source root. Pass existing observations directly to Python or the CLI. For image inputs, [prepare a predictor](predictors.md) first.
 
@@ -32,6 +32,8 @@ python -m manoify examples/hand3d.json --mano models/MANO_RIGHT.pkl --out runs/m
 For left hands use `MANO_LEFT.pkl` and set `side` to `left`. The preview shows the rotated mesh. The OBJ is in metres, in the input frame for 3D or the camera frame for 2D. The loader handles legacy Chumpy array constants and indexed views. Other Chumpy graphs may require conversion. The optional backend uses the mean hand pose and 30 PCA components.
 
 ## Unified prediction input
+
+Use the [predictor table](predictors.md) to identify the observation. With 2D points, supply intrinsics. With a different mesh topology, supply faces and 21 joint anchors. For synchronized fusion, the views must contain registered meshes. Compatible MANO45 parameters can skip fitting.
 
 ### Automatic selection
 

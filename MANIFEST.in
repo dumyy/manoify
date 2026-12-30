@@ -10,3 +10,8 @@ include tests/test_*.py
 include examples/compare.py docs/evaluation.md
 include benchmarks/README.md benchmarks/*.py
 include docs/assets/manoify.png
+include docs/assets/architecture.png docs/assets/video.png docs/assets/contact.png
+include docs/assets/workbench.png docs/assets/grasp.png
+include docs/paper/Manoify.pdf docs/paper/Manoify.md docs/paper/references.bib
+include docs/paper/framework.png docs/paper/qualitative.png docs/paper/paired.png docs/paper/multiview.png
+include docs/visualizations/README.md docs/visualizations/README.zh-CN.md docs/visualizations/explorer.html

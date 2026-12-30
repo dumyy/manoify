@@ -1,6 +1,6 @@
 # 拟合与转换指南
 
-[项目首页](../README.zh-CN.md) · [English](fitting.md) · [工作台](workbench.md) · [评测](evaluation.md#中文速查)
+[项目首页](../README.zh-CN.md) · [English](fitting.md) · [工作台](workbench.md) · [评测](evaluation.md#中文速查) · [工程架构](../ARCHITECTURE.zh-CN.md) · [可视化示例](visualizations/README.zh-CN.md) · [拟合公式](paper/Manoify.pdf)
 
 在源码根目录运行示例。已有观测时可直接传入 Python 或 CLI。要从图像获取预测，先按[预测器指南](predictors.md#中文使用)准备模型。
 
@@ -18,6 +18,8 @@ python -m manoify examples/hand3d.json --mano models/MANO_RIGHT.pkl --out runs/m
 左手使用 `MANO_LEFT.pkl`，输入的 `side` 也改为 `left`。三维拟合保留输入坐标系，二维拟合使用相机坐标系，关节和网格均以米输出。适配器能读取旧文件中的 Chumpy 常量和索引视图。
 
 ## 统一输入接口
+
+先按[预测器输出](predictors.md#中文使用)确认观测类型。二维点需要相机内参，异拓扑网格需要三角面和 21 个关节锚点，同步多视角融合要求同拓扑网格。已有兼容 MANO45 参数时可以跳过拟合。
 
 ### 自动选择拟合方式
 

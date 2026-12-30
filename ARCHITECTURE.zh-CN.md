@@ -1,6 +1,6 @@
 # Manoify 工程架构
 
-[English](ARCHITECTURE.md) · 当前源码
+[English](ARCHITECTURE.md) · [项目首页](https://github.com/dumyy/manoify/blob/main/README.zh-CN.md) · [拟合指南](https://github.com/dumyy/manoify/blob/main/docs/fitting.zh-CN.md) · [可视化](https://github.com/dumyy/manoify/blob/main/docs/visualizations/README.zh-CN.md) · [技术报告](https://github.com/dumyy/manoify/blob/main/docs/paper/Manoify.pdf)
 
 Manoify 把手部观测转换成可编辑、可回放的 MANO 参数。已有关键点或网格时，直接使用 Python 库或命令行。单图预测层可替换，视频在跟踪后可直接预测原生 MANO 或拟合二维关键点。已有完整的 MANO45 参数时，可以直接解码。
 
@@ -8,30 +8,19 @@ Manoify 把手部观测转换成可编辑、可回放的 MANO 参数。已有关
 
 ## 一次请求经过哪些模块
 
-```mermaid
-flowchart TD
-    PY["Python · manoify.fit"] --> AD["adapters.py 规范化观测与路由"]
-    PRED["可选单图预测器"] -->|参数、网格或关节| PY
-    API -->|三维单图| PRED
-    CLI["命令行 · __main__.py"] --> AD
-    UI["浏览器 · workbench/app.js"] --> API["server.py 与 Engine"]
-    API --> IMG["图像或视频 · 检测、跟踪与关键点"]
-    IMG --> SOL["按输入选择求解器"]
-    API --> IO["annotations.py · 结构化观测与工作台导出"]
-    IO --> SOL
-    IO -->|已有参数| REPLAY
-    FIT --> IO
-    AD --> SOL
-    SOL <-->|迭代计算几何与残差| MODEL["models.py · MANO 前向模型"]
-    SOL --> FIT["每只手的姿态、手型与刚体变换"]
-    FIT --> EXPORT["mesh.py · 导出 MANO45"]
-    AD -->|已有 MANO45| REPLAY["直接回放"]
-    EXPORT --> REPLAY
-    REPLAY --> GEO["关节与网格"]
-    FIT --> GEO
-    GEO --> EVAL["evaluate.py 与 benchmarks/"]
-    REF["独立参考标注"] --> EVAL
-```
+![Python、命令行和工作台按输入选择观测拟合或原生参数回放，生成统一标注](docs/assets/architecture.png)
+
+Python 和命令行共享自动路由。工作台先识别媒体或记录类型，再调用对应的拟合或回放路径。
+
+| 输入 | 代码入口 | 接下来做什么 |
+| --- | --- | --- |
+| Python 或 CLI 的结构化数据 | `adapters._auto_input` | 自动模式统一观测定义，再选择拟合或解码 |
+| 单张 RGB 图像 | `Engine.photo` 或 `Engine.media` | 预测参数、网格或关节。RTMPose 走二维拟合 |
+| 导入的观测 | `annotations.observations` | `Engine.solve` 拟合关节或同拓扑顶点，`Engine.multi` 融合同步标定的同拓扑网格 |
+| 已保存的工作台标注 | `Engine.restore` | 解码参数并恢复已保存的观测，跳过拟合 |
+| 视频 | `Engine.media` | 转入[视频的两条处理路径](#工作台怎样处理视频) |
+
+`annotations.export` 只在请求导出时写出结果。编辑二维观测后可主动发起重拟合。评测独立运行。
 
 - **Python** 从 `manoify/__init__.py` 导入。`fit(data, model=model, mode="auto")` 在 `adapters.py` 选择路径，返回的 `route` 记录选项。显式 `fit(model, points, camera)` 直接进入二维求解。
 - **命令行** 由 `manoify/__main__.py` 读取文件和选项。`--auto` 与 Python 共用路由逻辑，另存 `route.json`。
@@ -67,32 +56,18 @@ flowchart TD
 - **三维关节序列** 可以共享手型。`sequence.py` 的 `offsets` 模式还能建模关节定义偏移，偏移作用于关节预测，网格仍由 MANO 解码。
 - **同步网格** 通过 `views` 为每行提供 `hand_id`、`sync_id`、`camera_id`、`camera_to_world` 旋转。`multiview.prepare_views` 按手和时刻分组，将有效网格转到统一轴向并以腕为原点。融合结果保留世界轴方向，绝对世界位置需要额外信息。`views.weights` 可排除整路观测，`route.input_rows` 和 `route.skipped_rows` 可追溯来源。`sequence="shape"` 共享手型，`"smooth"` 再加入弱时序约束。
 - **几何精修** 由 `joint.py`、`kinematics.py`、`surface.py` 和 `collision.py` 提供。可选运动学约束及手部自穿插修正。`standard` 先按穿透深度修正，`annotation` 对仍有穿插的样本从原解重试局部 SDF，沿用同一位移预算。
-- **视频手物接触** 从已有时序结果派生独立作业。`interaction.py` 运行外部 TactoHand，按手别和源帧号对齐接触概率。`grasp.py` 负责选点、抓握稳定和自穿插约束。提供相机内参、距离场及同步物体轨迹时可在物体系防滑。预计算场景由源码树中的独立只读程序 `demos/replay` 回放。工作台接口和安装包不提供该演示。
-
-`workbench/objects.py` 负责距离场的显示网格、刚性变换检查和局部抓握估计。隐式模式按连续接触区间求刚体参考形状，每步用无尺度 Kabsch 对齐参考点和当前锚点，以残差作为软约束。间断处重新建立局部坐标系。标定物体由外部输入提供轨迹与物体几何，可单独显示。防滑求解需要距离场和相机系手部位置。
 - **可选标定** 位于 `calibration.py` 和 `regional.py`。学习跨拓扑对应需要配对数据，估计多视角网格误差需要质量标定。基础几何拟合可直接处理新用户。
 
 ## 工作台怎样处理视频
 
-```mermaid
-flowchart TD
-    V["原视频"] --> S["按步长取帧"]
-    S --> T["检测与单手跟踪或固定框"]
-    T --> P["裁剪、变换内参、RTMPose"]
-    T --> N["HaMeR 或 WiLoR 原生 MANO"]
-    N -->|直接回放| O
-    N --> M["三维关节软约束与时序优化"]
-    M -->|可选共享手型与防自穿插| O
-    P --> F["有效的 21 点观测"]
-    F --> A["逐帧求解"]
-    A -->|联合模式| B["共享手型，可加时序约束"]
-    B --> O["实际拟合帧和源帧号"]
-    A -->|逐帧模式| O
-    V --> R["原片对照"]
-    O --> R
-    O --> D["参数和网格导出"]
-    R --> H["短间隔插值或保持"]
-```
+![采样跟踪后，二维重投影和原生三维预测分别进入各自的时序模式](docs/assets/video.png)
+
+| 路径 | 优化内容 | 坐标系 |
+| --- | --- | --- |
+| RTMPose | 逐帧拟合、共享手型或共享手型加时序优化 | 估计相机系腕部平移。内参估计会影响尺度精度 |
+| HaMeR 或 WiLoR | `direct` 保留预测，`smooth` 优化姿态与旋转，`temporal` 再固定全段中位手型，`physical` 额外抑制自穿插 | 默认腕相对坐标，标定定位后才进入相机系 |
+
+原生路径少于 3 个有效帧时自动回到直接输出。修改**二维**观测并请求重拟合会重新求解整段视频。原生三维精修使用网络预测的关节作为软约束。两条路径都只导出实际处理的帧，插值和保持仅供回看。
 
 **原生视频**　`native_video.py` 将左手裁剪镜像，预测后用反射矩阵共轭变换还原左手旋转。`Engine.native_sequence` 解码原始腕相对关节用于对照。原生输出保留逐帧预测。精修以三维关节为软约束，对连续采样段内的关节二阶差分加罚，优化 45 维姿态和全局旋转。共享手型取整条轨迹的逐维中位数。防自穿插模式加入动态分离平面。抓握稳定从网络初值重新求解。普通原生视频的腕平移为零。加载标定物体时，`interaction.position_track` 借助二维关键点估计腕部平移，原始三维关节仍以手腕为原点。
 
@@ -100,6 +75,18 @@ flowchart TD
 2. `Engine.solve` 对有效观测执行二维拟合，使用 30 维 PCA 姿态。启用时序时，`video.continuous_seed` 选择连续的初值。`video.refine_sequence` 联合优化共享手型、逐帧姿态、旋转和腕位置。时序项约束腕相对关节和腕位置的速度变化，考虑帧间隔，在长缺口处断开。
 3. `app.js` 与 `view.js` 显示输入、重投影和三维结果。编辑真实观测并重新拟合会重新求解视频序列。`review.py` 和 `review.js` 区分实际拟合、跳采、漏检与无效观测。
 4. 原片对照按源时间显示。两次成功拟合相隔不超过两倍采样步长时可插值，更长缺口和片尾保持上一次结果。首个有效帧前只显示原片。也可全程选择保持。插值与保持只供观看，不增加拟合帧或可编辑观测。
+
+## 几何精修与手物接触
+
+![掌侧接触概率、标定电钻和投影到手背视角的四个防滑锚点](docs/assets/contact.png)
+
+左图从蓝到红表示 TactoHand 接触概率由低到高。右图换到同一抓握的手背视角，绿点标出选中的四个锚点。物体位姿来自标定，仅凭接触概率无法确定物体的位置。
+
+- **手部几何。** 关节活动范围和自穿插检查只需要手模型。技术报告第 3.10 节给出了独立的拟合后修正方法。
+- **只有视频。** `interaction.analyze` 按源帧号对齐外部预测。查看接触热图无需物体数据。满足条件的时序结果可稳定多指间距，或借助至少三个非共线锚点估计局部抓握刚体。原生路径从网络初值重新优化。
+- **有标定物体。** 提供相机内参、物体有符号距离场和逐帧物体到相机的变换，才能约束穿透与物体系下的滑动。原生路径用二维点辅助定位手腕，手指仍受三维观测约束。仅显示物体网格不会启用防滑求解。
+
+工作台通过 `server.replay_grasp` 和 `Engine.restore` 载入已配置的本地示例。[查看回放示例](https://github.com/dumyy/manoify/blob/main/docs/visualizations/README.zh-CN.md#手物接触)或[准备标定数据](https://github.com/dumyy/manoify/blob/main/docs/interaction-datasets.md)。安装包不含示例原片、权重或场景文件。
 
 ## 输出与回放
 

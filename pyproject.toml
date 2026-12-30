@@ -37,3 +37,4 @@ packages = ["manoify", "manoify.workbench", "manoify.examples"]
 
 [tool.setuptools.data-files]
 "share/doc/manoify" = ["ARCHITECTURE.md", "ARCHITECTURE.zh-CN.md"]
+"share/doc/manoify/docs/assets" = ["docs/assets/architecture.png", "docs/assets/video.png", "docs/assets/contact.png"]

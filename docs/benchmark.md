@@ -1,5 +1,7 @@
 # Single-frame benchmark
 
+[Project home](../README.md) · [Technical report](paper/Manoify.pdf) · [Conversion explorer](visualizations/README.md) · [Evaluation protocol](evaluation.md)
+
 ## AnyHand RGB checkpoints
 
 We reran the original and [AnyHand](https://github.com/chen-si-cs/AnyHand) RGB checkpoints on the same 3,960 FreiHAND evaluation images. We held the input tensors fixed within each pair. HaMeR used full 224-pixel square crops. WiLoR reused 3,959 detections and one full-image fallback. PA-J and PA-V are separately aligned joint and vertex errors in mm. F-scores use aligned surfaces. The paper column quotes [AnyHand, Table 2](https://arxiv.org/pdf/2603.25726#page=7).
@@ -61,6 +63,8 @@ The first table uses each upstream method's native joint output. PA-J and PA-V a
 The [WiLoR evaluation script](https://gist.github.com/rolpotamias/17cf7c5cba0bd5f3d970758217d37c6c) uses YOLO with a 0.2 cutoff. One missed detection used the full image. F@5 was 0.0006 below the published .825 in both single-image and batched runs. Mesh Graphormer used the [METRO TSV example](https://github.com/microsoft/MeshTransformer/blob/main/metro/tools/tsv_demo_freihand.py) to reconstruct JPEG re-encoding, center (112,112) and scale 0.9. The [fusion script](https://github.com/microsoft/MeshGraphormer/blob/main/src/tools/run_hand_multiscale.py) adds 95 aligned predictions to the default prediction. All four metrics match the paper at its printed precision. The original TSV and submission archives were unavailable for byte comparison.
 
 ### Paired conversion
+
+[Figure 2](paper/qualitative.png) shows per-vertex displacement. [Figure 3](paper/paired.png) compares that displacement with the change in aligned reference error. The [offline viewer](visualizations/README.md) lets you rotate both examples.
 
 Each block uses the same upstream meshes throughout. All joint metrics here use a common vertex regressor with tips 744, 320, 443, 555 and 672. J, V and shift use wrist alignment only. All values are in mm.
 

@@ -1,6 +1,6 @@
 # Single-image prediction and native conversion
 
-[中文使用](#中文使用) · [Results](benchmark.md) · [Workbench](workbench.md)
+[中文使用](#中文使用) · [Results](benchmark.md) · [Visual comparison](visualizations/README.md) · [Workbench](workbench.md)
 
 Install `python -m pip install ".[predictors]"` from source, or choose `.[workbench]` for the local UI. Both extras support TorchScript and ONNX Runtime. Set `MANO_DIR` to the directory containing your licensed MANO files. Install the core library alone when handling existing observations without an image network.
 
