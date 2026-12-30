@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Manoify · 手部标注工作台</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="icon.svg" />
+  </head>
+  <body>
+    <header>
+      <div class="wordmark"><img src="icon.svg" alt="" width="32" /><b>Manoify</b></div>
+      <button id="import" data-icon="upload">导入</button>
+      <button id="examples" data-icon="grid">示例库</button>
+      <div class="file">
+        <em id="mediaType" data-icon="pic"></em><strong id="filename">准备工作区</strong
+        ><span id="filemeta"></span>
+      </div>
+      <button
+        class="square"
+        id="inspectorToggle"
+        aria-label="显示或隐藏属性面板"
+        aria-pressed="true"
+        title="属性面板"
+        data-icon="inspector"
+      ></button>
+      <div class="drop">
+        <button id="export" class="primary" data-icon="down">导出 <em data-icon="chev"></em></button>
+        <div id="menu" hidden>
+          <button data-save="json">JSON <small>参数与标注</small></button
+          ><button data-save="npz">NPZ <small>批量数组</small></button
+          ><button data-save="obj">OBJ <small>当前帧网格</small></button>
+          <button id="exportMovie" hidden>MP4 <small>对照与回放设置</small></button>
+        </div>
+      </div>
+    </header>
+    <main>
+      <div id="progress" hidden><div></div></div>
+      <section class="studio">
+        <div id="processing" hidden>
+          <div class="spinner"></div>
+          <b id="taskName">准备工作区</b>
+          <span id="taskState"></span>
+        </div>
+        <nav class="rack" aria-label="示例快捷切换" hidden>
+          <div id="rackPhotos"></div>
+          <div id="rackVideos"></div>
+          <button id="allSources" title="所有示例" aria-label="所有示例" data-icon="grid"></button>
+        </nav>
+        <div class="pair">
+          <article id="left" class="pane">
+            <div class="titlebar">
+            <span class="letter">A</span><b id="inputTitle">输入观测</b>
+            <select hidden id="graspSwitch" aria-label="切换抓握示例"></select><span class="grow"></span
+              ><span id="source" class="mono"></span
+              ><button
+                id="compare"
+                hidden
+                data-icon="split"
+                aria-pressed="false"
+                title="拖动分界线对比原图与叠加结果"
+              >
+                对比</button
+              ><button
+                class="square"
+                id="pen"
+                title="拖动关键点，右键标为不可见"
+                data-icon="pen"
+              ></button
+              ><button class="square" data-big="left" title="放大输入" data-icon="full"></button>
+            </div>
+            <div class="stage input">
+              <canvas id="camera"></canvas>
+              <div id="wipe" hidden>
+                <span class="divider"><b>‹ ›</b></span>
+                <input type="range" id="split" min="0" max="100" value="50" aria-label="原图占比" />
+                <span class="before">原图</span><span class="after">叠加</span>
+              </div>
+              <div class="caption" id="inputTag"></div>
+              <div id="extent" hidden>
+                <button id="whole">全画幅</button>
+                <button id="detail">手部</button>
+              </div>
+              <div id="editbar" hidden>
+                <button id="cancelEdit">取消</button
+                ><button class="primary" id="applyEdit">按修正点拟合</button>
+              </div>
+            </div>
+            <div class="tools" id="angles" hidden></div>
+            <div class="tools" id="inputTools">
+              <button data-flag="points" class="active"><i class="dot cyan"></i>关键点</button
+              ><button data-flag="project"><i class="dot gold"></i>重投影</button
+              ><button
+                data-flag="surface"
+                id="photoMesh"
+                hidden
+                aria-pressed="false"
+                title="按拍摄视角将 MANO 网格叠加到照片上"
+              >
+                <i class="dot teal"></i>网格
+              </button>
+              <label id="opacityBar" hidden title="网格不透明度"
+                ><input
+                  type="range"
+                  id="opacity"
+                  aria-label="网格不透明度"
+                  min="0"
+                  max="100"
+                  value="60"
+                  step="1"
+                /><output id="opacityValue" for="opacity">60%</output></label
+              >
+              <span class="grow"></span><span id="imSize" class="mono"></span>
+            </div>
+          </article>
+          <div
+            id="splitter"
+            role="separator"
+            aria-label="调整左右视图宽度"
+            aria-orientation="vertical"
+            aria-valuenow="50"
+            aria-valuemin="30"
+            aria-valuemax="70"
+            tabindex="0"
+            title="拖动调整宽度 · 双击平分"
+          ></div>
+          <article id="right" class="pane">
+            <div class="titlebar">
+              <span class="letter">B</span><b>三维重建</b><span class="grow"></span
+              ><select
+                id="framing"
+                hidden
+                aria-label="视频观察方式"
+                title="固定取景保留相机坐标系下的位移，特写逐帧跟随手部"
+              >
+                <option value="motion">空间运动</option>
+                <option value="follow">手部特写</option></select
+              ><button hidden id="scene" title="查看相机布局与视锥" data-icon="cam">相机</button
+              ><button class="square" title="重置视角" id="home" data-icon="focus"></button
+              ><button class="square" data-big="right" title="放大模型" data-icon="full"></button>
+            </div>
+            <div class="stage model">
+              <div id="reticle" aria-hidden="true"></div>
+              <canvas id="mesh"></canvas>
+              <div class="caption" id="viewTag"></div>
+              <button id="jointHint" hidden title="取消关节定位"></button>
+              <div class="viewopts">
+                <button id="front">正视</button><button id="sideview">侧视</button
+                ><button id="spin" title="自动旋转" data-icon="orbit"></button>
+              </div>
+              <div id="rigHUD" hidden>
+                <div><span id="camDist"></span><span id="camParams"></span></div>
+                <button id="beam" class="active">视锥</button
+                ><button id="overlay" title="在示例照片上显示借用参考腕位置的关节投影">投影</button>
+              </div>
+              <div class="hint" id="viewhint">拖动旋转 · 滚轮缩放</div>
+              <div id="scale" hidden></div>
+            </div>
+            <div class="tools">
+              <button data-flag="solid" class="active" data-icon="cube">表面</button
+              ><button data-flag="wire" data-icon="wire">线框</button
+              ><button data-flag="bones" data-icon="nodes">骨架</button
+              ><button data-flag="heat" data-icon="heat">误差</button
+              ><button data-flag="contacts" data-icon="contact">穿插</button>
+            </div>
+          </article>
+        </div>
+        <article class="timeline">
+          <div class="playrow">
+            <button class="play" id="play" data-icon="play" title="播放或暂停（空格）"></button
+            ><button class="square" id="prev" data-icon="prev" title="前一步"></button
+            ><button class="square" id="next" data-icon="next" title="后一步"></button
+            ><b id="timelineTitle">拟合回放</b><span class="mono time" id="counter"></span
+            ><span class="grow"></span>
+            <div class="jumps" hidden id="jumps">
+              <button id="begin">初始</button><button id="end">最终</button>
+            </div>
+            <button id="review" hidden data-icon="cam" title="查看全部源帧、插值与阶段对照，导出 MP4">原片对照</button>
+            <button id="worst" title="跳到平均残差最大的有效帧" hidden data-icon="heat">误差峰值</button>
+            <select id="rate" aria-label="播放速度">
+              <option>0.5×</option>
+              <option selected>1×</option>
+              <option>2×</option></select
+            ><span id="loss"></span>
+          </div>
+          <div class="chartbox">
+            <div class="ruler"></div>
+            <div id="strip" hidden></div>
+            <span id="playhead" hidden></span> <canvas id="chart"></canvas
+            ><input id="seek" type="range" min="0" max="30" value="30" aria-label="时间轴" />
+          </div>
+          <div id="ticks"></div>
+        </article>
+        <aside>
+          <div class="tabs">
+            <button class="tab selected" data-tab="quality">检查</button
+            ><button class="tab" data-tab="params">参数</button>
+          </div>
+          <div class="scroll">
+            <div id="quality">
+              <div class="runControls">
+                <span id="status" role="status">正在加载</span>
+                <button id="videoOptions" hidden title="保留原视频，切换姿态预测模型或优化方式">换方案</button>
+                <button id="rerun" data-icon="refresh" title="重新求解原始输入">重新拟合</button>
+              </div>
+              <div id="devices" hidden></div>
+              <section class="block" id="graspPanel" hidden>
+                <div class="sub">
+                  <h3>手物接触</h3>
+                  <button id="touchMap" hidden aria-pressed="false">接触热图</button>
+                </div>
+                <div id="graspSetup">
+                  <label class="graspKey" for="graspMode">物体观测与约束</label>
+                  <select id="graspMode" class="wide" aria-label="手物接触模式">
+                    <option value="stable">抓握稳定 · 仅视频</option>
+                    <option value="map">只预测接触</option>
+                    <option value="implicit">隐式刚体 · 仅视频</option>
+                    <option value="geometry">显示物体 · 网格或距离场 + 轨迹</option>
+                    <option value="object">物体防滑 · 几何与轨迹 NPZ</option>
+                  </select>
+                  <input id="objectFile" aria-label="物体数据 NPZ" type="file" accept=".npz" hidden />
+                  <p id="graspHint"></p>
+                  <button class="wide" id="analyze" data-icon="pulse">分析接触</button>
+                </div>
+                <div id="graspResult" hidden>
+                  <div class="sub" id="objectLayers">
+                    <button id="showTool" aria-pressed="true">物体</button>
+                    <button id="showPins" aria-pressed="true">抓握点</button>
+                    <button id="showTrack" aria-pressed="false">轨迹</button>
+                  </div>
+                  <p class="graspKey" id="toolNote"></p>
+                  <div id="contactStats">
+                  <div class="row"><span id="graspName"></span><strong id="pinCount"></strong></div>
+                  <div class="row"><span id="obsFrame"></span><strong id="probCount"></strong></div>
+                  <div class="touchStrip" id="touchStrip" aria-hidden="true"></div>
+                  <p class="graspKey">橙色为接触候选，绿色为约束生效</p>
+                  </div>
+                  <div class="sub">
+                    <button id="findContact">定位抓握</button>
+                    <button id="beforeGrasp">返回分析前</button>
+                  </div>
+                </div>
+              </section>
+              <div class="block residual">
+                <div class="sub">
+                  <span id="metric">平均重投影误差</span
+                  ><button id="locate" data-icon="focus" hidden>定位最大值</button>
+                </div>
+                <div id="error">—</div>
+                <div class="diagram">
+                  <svg id="handGuide" viewBox="0 0 200 200" fill="none" aria-hidden="true">
+                    <path
+                      class="skin"
+                      d="M77 193l-4-22Q43 151 23 119C14 100 24 97 36 108l22 20q6 4 6-10L48 44q-2-18 13-15 5 1 7 11l13 49q3 5 4-2L82 21q0-15 10-15 9 0 10 15l3 64q2 7 4-1l7-50q2-13 11-12 9 1 8 15l-6 60q1 7 5 1l16-37q4-10 12-7 9 3 3 18l-16 48q-4 30-19 51l1 22"
+                    />
+                    <path
+                      class="bones"
+                      d="M103 176L70 153 51 136 36 121 24 109 M103 176L76 102 68 70 62 51 57 36 M103 176L95 94 94 59 93 34 92 15 M103 176L116 98 120 68 123 47 126 30 M103 176L138 111 148 90 155 75 159 61 M76 102L95 94 116 98 138 111"
+                    />
+                    <path class="measure" d="M8 16V8h8M184 8h8v8M192 184v8h-8M16 192H8v-8" />
+                  </svg>
+                  <div id="bars" aria-label="残差分布"></div>
+                </div>
+
+                <div id="legend"></div>
+              </div>
+              <div class="block">
+                <h3>几何检查</h3>
+                <div class="row">自穿插交线 <strong id="cross">—</strong></div>
+                <div class="row" title="四指关节屈伸与侧摆超过筛查范围的最大角度，不含拇指">
+                  最大关节超限 <strong id="angle">—</strong>
+                </div>
+                <button id="fix" class="wide" data-icon="layers">自碰撞精修</button>
+              </div>
+              <div class="block">
+                <h3>拟合信息</h3>
+                <div id="details"></div>
+              </div>
+            </div>
+            <div id="params" hidden>
+              <div class="block">
+                <h3>参数分组</h3>
+                <select id="group" class="wide">
+                  <option value="shape">手型 · Shape</option>
+                  <option value="pose">姿态 · Pose</option>
+                  <option value="rotate">旋转 · Rotation</option>
+                  <option value="translation_m">位置 · Translation</option></select
+                ><select id="joint" class="wide" hidden></select>
+                <p id="paramHint"></p>
+                <div id="sliders"></div>
+                <button id="reset" class="wide" data-icon="refresh">恢复本帧拟合参数</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </section>
+      <footer>
+        <span class="gpu"><i></i><span id="gpu">本地计算</span></span
+        ><span id="summary"></span><span class="grow"></span><span id="footnote">仅在本机处理</span>
+      </footer>
+    </main>
+    <dialog id="library">
+      <div class="titlebar">
+        <b>选择示例</b><span class="grow"></span
+        ><button class="square" data-close data-icon="x"></button>
+      </div>
+      <div class="body">
+        <section id="graspLibrary" hidden>
+          <h3>手物回放 / DexYCB</h3>
+          <div class="gallery" id="graspGallery"></div>
+        </section>
+        <div class="demoGrid">
+          <button class="clip" hidden id="gestureDemo">
+            <span class="art" data-icon="nodes"></span>
+            <span>手势近景 · 重新拟合<small>在首帧指定一只手 · 250 帧</small></span>
+          </button>
+          <button class="clip" hidden id="videoDemo">
+            <span class="art" data-icon="cam"></span>
+            <span>单目视频 · 电钻抓握<small>自动跟踪 · 时序拟合 · 可选接触分析</small></span>
+          </button>
+          <button class="clip" hidden id="objectDemo">
+            <span class="art" data-icon="contact"></span>
+            <span>电钻抓握 · 重新拟合<small>选择姿态来源、视频拟合方法与物体处理方式</small></span>
+          </button>
+          <button class="clip" hidden id="clip">
+            <span class="art" data-icon="orbit"></span>
+            <span>多视角序列<small>同步机位 · 相机布局 · 网格融合</small></span>
+          </button>
+        </div>
+        <h3>单张照片 / FreiHAND</h3>
+        <div id="gallery" class="gallery"></div>
+        <p>单张照片使用已知相机内参。DexYCB 序列用于查看连续运动与不同机位。所有计算均在本机完成。</p>
+      </div>
+    </dialog>
+    <dialog id="upload">
+      <div class="titlebar">
+        <b>导入数据</b><span class="grow"></span
+        ><button class="square" data-close data-icon="x"></button>
+      </div>
+      <div class="body">
+        <label id="zone"
+          ><input
+            id="file"
+            type="file"
+            hidden
+            accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime,.json,.npz,.obj"
+          /><em data-icon="upload"></em><b id="chosen">选择文件或拖到这里</b
+          ><small>手部照片、短视频、JSON、NPZ 或 MANO 拓扑 OBJ</small></label
+        >
+        <div id="previewBox" hidden>
+          <div id="detectTools" hidden>
+            <div class="row">
+              <label
+                >手部检测
+                <select id="detector"></select
+              ></label>
+              <small id="detectStatus" role="status"></small>
+            </div>
+            <div id="candidates"></div>
+          </div>
+          <video id="movie" muted playsinline hidden></video><canvas id="crop"></canvas>
+          <div class="row">
+            <small id="boxHint">拖动可重新框选，请保留手腕和指尖</small
+            ><button id="uncrop">使用全图</button>
+          </div>
+        </div>
+        <div class="fields">
+          <label id="predictorField" hidden>单图预测<select id="predictor"></select></label>
+          <label id="videoPredictorField" hidden>视频姿态来源<select id="videoPredictor"></select></label>
+          <label
+            >手别<select id="hand">
+              <option id="autoSide" hidden value="auto">自动</option>
+              <option value="right" selected>右手</option>
+              <option value="left">左手</option>
+            </select></label
+          ><label
+            >二维迭代<select id="steps">
+              <option>60</option>
+              <option>120</option>
+              <option selected>180</option>
+              <option>300</option>
+            </select></label
+          ><label id="strideField" hidden
+            >每隔 N 帧取一帧<input id="stride" type="number" min="1" max="120" value="1" /></label
+          ><label id="unitField"
+            >三维单位<select id="unit">
+              <option value="m">米</option>
+              <option value="mm">毫米</option>
+            </select></label
+          >
+        </div>
+        <div class="fields" hidden id="videoFields">
+          <label
+            >手部跟踪<select id="tracking">
+              <option value="fixed">固定手框</option>
+            </select></label
+          >
+          <label
+            >视频拟合<select id="videoFit"></select></label
+          >
+          <label id="sampleActionField" hidden>物体处理
+            <select id="sampleAction">
+              <option value="object">联合防滑</option>
+              <option value="geometry">仅显示物体与轨迹</option>
+              <option value="">仅拟合手部</option>
+            </select>
+          </label>
+        </div>
+        <details id="intrinsics">
+          <summary>原图相机内参（像素）</summary>
+          <div class="fields" id="intr">
+            <input placeholder="fx" type="number" /><input placeholder="fy" type="number" /><input
+              placeholder="cx"
+              type="number"
+            /><input placeholder="cy" type="number" />
+          </div>
+        </details>
+        <p id="advice">
+          照片和视频均可选择一只手拟合。相机参数留空时估算内参，深度和尺度仅供参考。单次最多 256 帧、128
+          MB。
+        </p>
+        <div class="row">
+          <a href="/format" id="template" download="hand.json">下载二维点示例</a
+          ><button class="primary" id="start" data-icon="play">开始拟合</button>
+        </div>
+      </div>
+    </dialog>
+    <div id="toast" hidden></div>
+    <dialog id="screening" aria-label="原片对照">
+      <div class="titlebar"><b>原片对照</b><span id="reviewName"></span><span class="grow"></span>
+        <button id="closeMovie" aria-label="关闭对照" data-icon="x">关闭</button>
+      </div>
+      <div class="moviebar">
+        <select id="movieLayout" aria-label="对照布局">
+          <option value="overlay">原片 / 网格 / 叠加</option><option value="stages">初始化 / 拟合 / 精修</option>
+        </select>
+        <select id="movieFill" aria-label="补帧模式" title="只在两端均已拟合且中间至多漏掉一个采样点时插值">
+          <option value="1">连续插值</option><option value="0">保持上一帧</option>
+        </select>
+        <span class="grow"></span><button id="saveMovie" class="primary" data-icon="download">导出 MP4</button>
+      </div>
+      <div class="movieBox">
+        <video id="reviewPlayer" muted playsinline preload="auto"></video>
+        <div id="movieWait"><strong id="movieState"></strong><progress id="movieProgress"></progress></div>
+      </div>
+      <div class="moviebar">
+        <button id="moviePlay" class="primary" aria-label="播放或暂停"></button>
+        <button id="moviePrev" class="square" title="上一源帧" data-icon="prev"></button>
+        <button id="movieNext" class="square" title="下一源帧" data-icon="next"></button>
+        <select id="movieSpeed" aria-label="原片播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select>
+        <span id="movieIndex"></span><b id="movieMark"></b>
+        <span class="grow"></span><button id="movieEdit">定位到编辑区</button>
+      </div>
+      <div id="sourceTrack"><canvas id="sourceMap"></canvas><i id="movieHead"></i>
+        <input id="movieSeek" type="range" min="0" aria-label="原视频时间轴" />
+      </div>
+      <div id="movieLegend"></div>
+      <div id="movieInfo"></div>
+    </dialog>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

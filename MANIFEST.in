@@ -1,0 +1,11 @@
+include ARCHITECTURE.md ARCHITECTURE.zh-CN.md
+include CHANGELOG.md
+include README.zh-CN.md docs/workbench.md
+include docs/fitting.md docs/fitting.zh-CN.md docs/interaction-datasets.md
+include workbench/*.py workbench/*.js workbench/*.css workbench/*.html workbench/*.svg
+include docs/benchmark.md
+include docs/predictors.md
+include examples/hand.json examples/preview.png examples/hand3d.json examples/preview3d.png
+include tests/test_*.py
+include examples/compare.py docs/evaluation.md
+include benchmarks/README.md benchmarks/*.py

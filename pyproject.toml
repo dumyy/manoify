@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "manoify"
+version = "0.9.0rc1"
+description = "Manoify — A Unified MANO Fitting and Hand Annotation Framework"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = ["torch>=2.2", "Pillow>=10.1", "numpy>=1.23"]
+
+[project.optional-dependencies]
+mano = ["smplx==0.1.28", "scipy>=1.10"]
+predictors = ["torch>=2.2,<2.16", "smplx==0.1.28", "scipy>=1.10", "opencv-python-headless>=4.8", "onnxruntime>=1.16"]
+
+# WiLoR detection and conversion require torch.jit.load and torch.jit.trace.
+workbench = ["torch>=2.2,<2.16", "smplx==0.1.28", "scipy>=1.10", "opencv-python-headless>=4.8", "onnxruntime>=1.16", "av>=12", "PyYAML>=6"]
+
+[project.scripts]
+manoify-workbench = "manoify.workbench.server:main"
+manoify = "manoify.__main__:main"
+
+[tool.setuptools]
+include-package-data = false
+packages = ["manoify", "manoify.workbench", "manoify.examples"]
+
+[tool.setuptools.package-dir]
+"manoify.workbench" = "workbench"
+"manoify.examples" = "examples"
+
+[tool.setuptools.package-data]
+"manoify.workbench" = ["*.js", "*.css", "*.html", "*.svg"]
+"manoify.examples" = ["hand.json", "hand3d.json"]
+
+[tool.setuptools.data-files]
+"share/doc/manoify" = ["ARCHITECTURE.md", "ARCHITECTURE.zh-CN.md"]
