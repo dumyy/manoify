@@ -79,30 +79,6 @@ Set `MANO_DIR` before launch if your licensed models are outside `models/`. Use 
 - **Video** — Track one hand. HaMeR and WiLoR, including AnyHand variants, supply wrist-relative poses. RTMPose supplies 2D landmarks for reprojection and estimated translation. Shared shape and temporal refinement are optional.
 - **Compute** — The workbench prefers CUDA when available. Set `MANOIFY_DEVICE=cpu` before launch to force CPU execution. The inspector shows the device for each model stage.
 
-### Example · A hand grasping an object
-
-```text
-RGB video
-  ├─ HaMeR or WiLoR (+ optional AnyHand weights) → initial MANO pose and shape
-  ├─ RTMPose → 2D landmarks for wrist placement
-  └─ TactoHand → contact probability at each hand vertex
-         │
-         │    Calibrated object data
-         │      ├─ Camera intrinsics
-         │      ├─ Object mesh → signed distance field
-         │      └─ Object-to-camera pose for each frame
-         ▼      ▼
-Manoify
-  ├─ Fit the track → soft 3D targets, shared shape, temporal consistency
-  ├─ Place the hand → wrist translation, surface contact, collision penalties
-  └─ Lock stable contacts → reduce slip in the object's coordinate frame
-         │
-         ▼
-Camera-space MANO sequence + contact anchors
-```
-
-[Video alone](docs/workbench.md#视频手物接触) supports contact prediction and grasp stabilization. [Object-relative refinement](docs/interaction-datasets.md) also needs the calibrated inputs above. RTMPose helps place the wrist while the native 3D prediction guides finger pose.
-
 ## Reading the results
 
 On 3,960 FreiHAND images, fitting the same augmented Graphormer predictions directly moved vertices by **0.960 mm** on average. Fitting only their 21 joints moved vertices by **1.845 mm**. The corresponding aligned errors against the dataset reference were **5.972** and **6.009 mm**. These measure different properties. See [paired conversion](docs/benchmark.md#paired-conversion) for alignment and coverage, [evaluation](docs/evaluation.md) for scoring and [benchmark scripts](benchmarks/README.md) for reproduction.
