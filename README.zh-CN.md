@@ -2,7 +2,9 @@
 
 [English](README.md) · [拟合指南](docs/fitting.zh-CN.md) · [工作台](docs/workbench.md) · [工程架构](ARCHITECTURE.zh-CN.md) · [评测结果](docs/benchmark.md) · [版本记录](CHANGELOG.md)
 
-Manoify 将手部关键点、网格和模型预测统一转换成可编辑的 MANO 标注。已有 MANO 参数可以直接回放，只有关节或网格时可以求解姿态和手型。视频还支持连续跟踪、共享手型和时序优化。
+Manoify 将手部关键点、网格和模型预测转换为可编辑的 MANO 标注。已有 MANO 参数可以直接回放，也可以按需精修。
+
+[![Manoify 架构。二维关键点、三维关节与网格可按观测条件选择单帧、多视角或时序拟合。原生 MANO 参数可直接回放，两条路径统一输出 MANO45 标注。](docs/assets/overview.zh-CN.png)](ARCHITECTURE.zh-CN.md)
 
 ## 快速试跑
 
@@ -53,8 +55,31 @@ manoify-workbench --open
 授权模型放在 `models/`，或在启动前设置 `MANO_DIR`。Windows 环境检查和模型路径见[安装与启动](docs/workbench.md#安装与启动)。下列功能以当前源码为准，早期 0.9.0rc1 归档只包含其中一部分。
 
 - **视频**　跟踪单手。HaMeR、WiLoR 及其 AnyHand 版本提供腕相对三维姿态。RTMPose 提供二维观测，用于重投影拟合和腕部平移估计。两条路径都可选共享手型和时序优化。
-- **接触**　[TactoHand](docs/workbench.md#视频手物接触) 在独立环境预测接触。物体防滑还需要标定、物体几何和同步位姿。
 - **设备**　工作台优先使用 CUDA，启动前设置 `MANOIFY_DEVICE=cpu` 可强制使用 CPU。右侧「检查」显示各阶段设备，详见[配置说明](docs/workbench.md#计算设备)。
+
+### 示例 · 从抓握视频到手物标注
+
+```text
+RGB 视频
+  ├─ HaMeR 或 WiLoR（可选 AnyHand 权重）→ 初始 MANO 姿态与手型
+  ├─ RTMPose → 用于定位手腕的二维关键点
+  └─ TactoHand → 每个手部顶点的接触概率
+         │
+         │    标定数据
+         │      ├─ 相机内参
+         │      ├─ 物体网格 → 有符号距离场
+         │      └─ 逐帧物体到相机的六自由度位姿
+         ▼      ▼
+Manoify
+  ├─ 时序拟合 → 三维关节软约束、共享手型、时序一致性
+  ├─ 手物对齐 → 腕部平移、表面接触、自碰撞与物体穿透惩罚
+  └─ 防滑精修 → 选取稳定接触点，约束其在物体坐标系中的位移
+         │
+         ▼
+相机坐标系下的 MANO 序列 + 接触锚点
+```
+
+[只有视频](docs/workbench.md#视频手物接触)时可以预测接触、稳定抓握。[物体防滑](docs/interaction-datasets.md)还需要图中的标定数据。这条路径用 RTMPose 辅助定位手腕，手指姿态由三维预测引导。
 
 ## 如何理解评测结果
 

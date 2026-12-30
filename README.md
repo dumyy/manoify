@@ -2,7 +2,9 @@
 
 [中文说明](README.zh-CN.md) · [Fitting guide](docs/fitting.md) · [Workbench](docs/workbench.md) · [Architecture](ARCHITECTURE.md) · [Benchmarks](docs/benchmark.md) · [Changes](CHANGELOG.md)
 
-Manoify turns hand landmarks, meshes and network predictions into editable MANO annotations. Keep existing MANO parameters, fit missing geometry or refine a sequence. The same annotation can be replayed for inspection and exported for downstream use.
+Manoify turns hand keypoints, meshes and network predictions into editable MANO annotations. Fit new observations or replay existing MANO parameters directly.
+
+[![Manoify architecture. Fit 2D keypoints, 3D joints or hand meshes in a single frame, across calibrated views or over time. Native MANO parameters can bypass fitting. Both paths produce MANO45 annotations.](docs/assets/overview.png)](ARCHITECTURE.md)
 
 ## Start here
 
@@ -53,8 +55,31 @@ manoify-workbench --open
 Set `MANO_DIR` before launch if your licensed models are outside `models/`. Use [the setup guide](docs/workbench.md) for the Windows import check and local model paths. The current source includes changes after the archived 0.9.0rc1 candidate.
 
 - **Video** — Track one hand. HaMeR and WiLoR, including AnyHand variants, supply wrist-relative poses. RTMPose supplies 2D landmarks for reprojection and estimated translation. Shared shape and temporal refinement are optional.
-- **Contact** — [TactoHand](docs/workbench.md#视频手物接触) runs separately. Object-relative slip constraints also need calibrated geometry and a synchronized trajectory.
 - **Compute** — The workbench prefers CUDA when available. Set `MANOIFY_DEVICE=cpu` before launch to force CPU execution. The inspector shows the device for each model stage.
+
+### Example · A hand grasping an object
+
+```text
+RGB video
+  ├─ HaMeR or WiLoR (+ optional AnyHand weights) → initial MANO pose and shape
+  ├─ RTMPose → 2D landmarks for wrist placement
+  └─ TactoHand → contact probability at each hand vertex
+         │
+         │    Calibrated object data
+         │      ├─ Camera intrinsics
+         │      ├─ Object mesh → signed distance field
+         │      └─ Object-to-camera pose for each frame
+         ▼      ▼
+Manoify
+  ├─ Fit the track → soft 3D targets, shared shape, temporal consistency
+  ├─ Place the hand → wrist translation, surface contact, collision penalties
+  └─ Lock stable contacts → reduce slip in the object's coordinate frame
+         │
+         ▼
+Camera-space MANO sequence + contact anchors
+```
+
+[Video alone](docs/workbench.md#视频手物接触) supports contact prediction and grasp stabilization. [Object-relative refinement](docs/interaction-datasets.md) also needs the calibrated inputs above. RTMPose helps place the wrist while the native 3D prediction guides finger pose.
 
 ## Reading the results
 
