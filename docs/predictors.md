@@ -15,6 +15,10 @@ Install `python -m pip install ".[predictors]"` from source, or choose `.[workbe
 
 The first five rows use prepared `.torchscript` files. Set the variable to a local path or pass `weights=` to `load_predictor`. `WILOR_HAND` is a separate hand detector. No automatic download or upstream training package is required at inference time. Only use trusted models and respect the terms of each model and its assets. Exported graphs can embed MANO data.
 
+## Model setup
+
+[First run](start.md) covers an image from download through export with RTMPose. For a trusted converted graph, run `manoify models use hamer ./hamer.torchscript` followed by `manoify models check hamer`. Substitute the predictor key above. This checks loading and any embedded tag. Compare the actual forward pass with your upstream output before evaluating it. A raw training checkpoint still needs the upstream model and export step. The Python snippet below uses `MANO_DIR` explicitly.
+
 ## Predict and fit
 
 ```python

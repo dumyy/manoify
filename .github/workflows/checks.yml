@@ -23,4 +23,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_workbench*.py' -v
       - name: Run the installed package outside the checkout
         working-directory: ${{ runner.temp }}
-        run: python "$GITHUB_WORKSPACE/examples/compare.py" --out comparison
+        run: |
+          manoify models list
+          python -c "from manoify.workbench import paths; assert (paths.HERE / 'language.js').is_file()"
+          python "$GITHUB_WORKSPACE/examples/compare.py" --out comparison

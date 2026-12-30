@@ -4,7 +4,7 @@
 
 ## Open the workbench examples
 
-These screenshots come from the [workbench in this repository](../../workbench/). After [setup](../workbench.md), run `python workbench/server.py --port 8813 --open` from the source root. The port is configurable. The gallery depends on local data.
+These screenshots come from the [workbench in this repository](../../workbench/). After [setup](../workbench.md), run `python workbench/server.py --port 8813 --lang en --open` from the source root. The port is configurable. The gallery depends on local data.
 
 | Gallery entry | What runs | Inputs |
 | --- | --- | --- |
@@ -13,17 +13,25 @@ These screenshots come from the [workbench in this repository](../../workbench/)
 | Drill replay · 手物回放 → 电钻 | Decoding saved annotations | DexYCB crops, hand parameters and calibrated object |
 | Refit · 电钻抓握 · 重新拟合 | Tracking, inference and temporal fitting | Video and models, plus contact predictions and object data for no-slip fitting |
 
-A fresh checkout has no dataset caches. To try your own photo, set `RTM_HAND` to the [RTMPose Hand5 archive](https://download.openmmlab.com/mmpose/v1/projects/rtmposev1/onnx_sdk/rtmpose-m_simcc-hand5_pt-aic-coco_210e-256x256-74fb594_20230320.zip), choose **导入**, confirm the side and crop, and click **开始拟合**. Set `MANOIFY_LOCAL` to an existing sample directory if available. See the loaders for [photos and synchronized views](../../workbench/engine.py) and [grasp replay](../../workbench/server.py).
+Follow the [RGB setup](../../README.md#local-annotation-workbench) for MANO and RTMPose. Your own photos require no dataset. To reproduce the screenshot, obtain the [FreiHAND evaluation ZIP](https://lmb.informatik.uni-freiburg.de/resources/datasets/FreihandDataset.en.html) containing `evaluation_K.json` and `evaluation/rgb/`. Substitute its path below.
 
-Paths are relative to `MANOIFY_LOCAL`. The open palm comes from the RGB array in `metric/finish83/fh/ua/000768.npz`. The loader reads the photo, intrinsics and ID, then predicts fresh landmarks. The synchronized sequence uses `metric/scale41/s07_01/`. Drill replay uses `workbench/grasps/drill.npz` and its matching thumbnail. These are local cache paths. Raw dataset archives use a different layout.
+```bash
+manoify models use freihand ./FreiHAND_pub_v2_eval.zip
+manoify models check mano rtmpose freihand --side right
+manoify-workbench --lang en --open
+```
+
+The workbench reads four photos and matching cameras directly from the archive. It opens the palm and predicts fresh landmarks. Run `manoify models forget freihand` to unregister the archive without deleting it.
+
+DexYCB replay and fusion require separate prepared inputs under `MANOIFY_LOCAL`. The synchronized sequence uses `metric/scale41/s07_01/`. Drill replay uses `workbench/grasps/drill.npz` and its matching thumbnail. See the [multi-view loader](../../workbench/engine.py) and [grasp replay](../../workbench/server.py).
 
 ## Single-frame annotation
 
-![A right palm, predicted landmarks, the front view of the mesh and reprojection residuals](../assets/workbench.png)
+![A right palm, predicted landmarks, the front view of the mesh and reprojection residuals](../assets/workbench-en.png)
 
-Select **掌心 · 展开**, then **正视**. FreiHAND `00000768` shows a right palm with the thumb on the right. Toggle **关键点** to see the unobstructed photo, drag the mesh to inspect finger flexion and replay the 180 Adam steps.
+Select **Palm · Open**, then **Front**. FreiHAND `00000768` shows a right palm with the thumb on the right. Toggle **Points** to see the unobstructed photo, drag the mesh to inspect finger flexion and replay the 180 Adam steps.
 
-The 0.83 px readout is the mean reprojection residual against RTMPose landmarks. This gallery cache resized a 224 × 224 photo to 256 × 256 while retaining the original intrinsics. Avoid drawing conclusions about absolute camera-space position. Match the intrinsics to the image resolution when using the original data.
+The 0.72 px readout is the mean reprojection residual against RTMPose landmarks on the original 224 × 224 photo in this CPU run. Results may vary by device. The legacy 256 × 256 cache now scales intrinsics with the image.
 
 ## Synchronized cameras and time
 

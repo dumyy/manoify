@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "Please cite this software and the upstream models and datasets used in your work."
+title: "Manoify — A Unified MANO Fitting and Hand Annotation Framework"
+type: software
+authors:
+  - name: dumyy
+version: 0.9.0rc2
+repository-code: "https://github.com/dumyy/manoify"
+license: MIT

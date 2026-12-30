@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "manoify"
-version = "0.9.0rc1"
+version = "0.9.0rc2"
 description = "Manoify — A Unified MANO Fitting and Hand Annotation Framework"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -36,5 +36,5 @@ packages = ["manoify", "manoify.workbench", "manoify.examples"]
 "manoify.examples" = ["hand.json", "hand3d.json"]
 
 [tool.setuptools.data-files]
-"share/doc/manoify" = ["ARCHITECTURE.md", "ARCHITECTURE.zh-CN.md"]
+"share/doc/manoify" = ["ARCHITECTURE.md", "ARCHITECTURE.zh-CN.md", "THIRD_PARTY_NOTICES.md", "CITATION.cff"]
 "share/doc/manoify/docs/assets" = ["docs/assets/architecture.png", "docs/assets/video.png", "docs/assets/contact.png"]

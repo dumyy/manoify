@@ -1,3 +1,4 @@
+import { uiText } from "./language.js";
 export const flags = {
   solid: true,
   points: true,
@@ -162,7 +163,7 @@ export function drawInput(base, f, state, editing, refresh) {
   if (src && !loaded) {
     c.fillStyle = "#d75330";
     c.font = "14px sans-serif";
-    c.fillText("此帧图像解码失败", 20, h / 2);
+    c.fillText(uiText("此帧图像解码失败"), 20, h / 2);
     return;
   }
   if ((base.kind === "mesh" || base.kind === "3d") && loaded && !selected) {
@@ -181,7 +182,7 @@ export function drawInput(base, f, state, editing, refresh) {
       $("imSize").textContent = iw + " × " + ih;
       return;
     }
-    $("imSize").textContent = base.sequence ? (base.tool ? "相机坐标" : "腕相对坐标") : "单图 · 模型坐标";
+    $("imSize").textContent = base.sequence ? (base.tool ? uiText("相机坐标") : uiText("腕相对坐标")) : uiText("单图 · 模型坐标");
     return;
   }
   if (selected) {
@@ -929,7 +930,7 @@ function drawScene(ct, base, f, state, err, limit) {
   c.restore();
   const number = String(cams.indexOf(chosen) + 1).padStart(2, "0");
   const distance = Math.hypot(...diff(chosen.center, wrist));
-  $("camDist").textContent = "CAM " + number + "  ·  腕距 " + distance.toFixed(3) + " m";
+  $("camDist").textContent = "CAM " + number + uiText("  ·  腕距 ") + distance.toFixed(3) + " m";
   const [fx, fy, cx, cy] = chosen.k;
   $("camDist").title =
     "fx " +
@@ -946,7 +947,7 @@ function drawScene(ct, base, f, state, err, limit) {
     "  ·  " +
     (((Math.atan(cx / fx) + Math.atan((chosen.size[0] - cx) / fx)) * 180) / Math.PI).toFixed(1) +
     "°";
-  $("camParams").title = "传感器范围与水平视场角";
+  $("camParams").title = uiText("传感器范围与水平视场角");
 }
 export function hitRig(x, y) {
   return (

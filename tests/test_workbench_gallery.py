@@ -2,6 +2,7 @@
 
 import tempfile
 import unittest
+import numpy as np
 from importlib.util import find_spec
 from pathlib import Path
 from unittest.mock import patch
@@ -16,6 +17,24 @@ else:
 
 
 class GalleryTests(unittest.TestCase):
+    def test_legacy_photo_intrinsics_follow_resize(self):
+        if find_spec("manoify.workbench"):
+            from manoify.workbench import engine
+        else:
+            from workbench import engine
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "000768.npz"
+            K = np.array([[420, 0, 112], [0, 420, 112], [0, 0, 1]])
+            np.savez(path, K=K[None], ids=["00000768"], sample=np.zeros((256, 256, 3)))
+            with patch.object(engine, "FREIHAND", None), patch.object(
+                engine, "sample_path", return_value=path
+            ):
+                _, camera, key = engine.sample(1)
+                self.assertEqual(key, "00000768")
+                np.testing.assert_allclose(camera, [480, 480, 128, 128])
+        with self.assertRaises(ValueError):
+            engine.sample(-1)
+
     def test_discover_only_complete_known_samples(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp) / "grasps"

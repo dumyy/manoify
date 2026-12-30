@@ -12,11 +12,12 @@ import torch
 import manoify
 from manoify.kinematics import Crossings, excess_deg, local_angles
 from manoify.predictors import NAMES, _rtm_session, model_path, simcc
+from manoify.resources import photo_record
 
 from . import devices, native_video
 from .annotations import LIMIT, observations, read_data
 from .media import jpeg, open_video
-from .paths import CLIP, LOCAL, MODELS, RTM, SAMPLES, TRAIN
+from .paths import CLIP, FREIHAND, LOCAL, MODELS, RTM, SAMPLES, TRAIN
 
 torch.set_num_threads(2)
 cv2.setNumThreads(1)
@@ -66,17 +67,29 @@ def pack(x):
 
 
 def sample_path(index):
-    return LOCAL / "metric/finish83/fh/ua" / f"{SAMPLES[index] * 128:06}.npz"
+    if not 0 <= index < len(SAMPLES):
+        raise ValueError("Invalid gallery index")
+    return FREIHAND or LOCAL / "metric/finish83/fh/ua" / f"{SAMPLES[index]:06}.npz"
 
 
 def sample(index):
-    with np.load(sample_path(index), allow_pickle=False) as z:
-        K = z["K"][0]
-        return (
-            z["sample"][:, :, ::-1].copy(),
-            K[[0, 1, 0, 1], [0, 1, 2, 2]],
-            str(z["ids"][0]),
-        )
+    path = sample_path(index)
+    key = f"{SAMPLES[index]:08d}"
+    if FREIHAND:
+        raw, camera = photo_record(path, SAMPLES[index])
+        image = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
+        if image is None or image.shape[:2] != (224, 224):
+            raise ValueError("Expected a 224 x 224 FreiHAND photo")
+        K = np.asarray(camera, dtype=float)
+    else:
+        # The original gallery cached resized pixels with the 224px camera.
+        with np.load(path, allow_pickle=False) as z:
+            if str(z["ids"][0]) != key:
+                raise ValueError("FreiHAND sample ID mismatch")
+            image = z["sample"][:, :, ::-1].copy()
+            K = z["K"][0].astype(float)
+            K[:2] *= np.array(image.shape[:2][::-1])[:, None] / 224
+    return image, K[[0, 1, 0, 1], [0, 1, 2, 2]], key
 
 
 def photo_models():

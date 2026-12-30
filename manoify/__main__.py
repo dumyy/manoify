@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -376,7 +377,12 @@ def run(args):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    if sys.argv[1:2] == ["models"]:
+        from .model_cli import main as models
+        return models(sys.argv[2:])
+    parser = argparse.ArgumentParser(
+        description=__doc__, epilog="Configure models with manoify models --help"
+    )
     parser.add_argument(
         "input",
         type=Path,

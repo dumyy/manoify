@@ -1658,6 +1658,15 @@ input[type="number"] {
 .body > .row {
   margin-top: 20px;
 }
+#modelSetup {
+  margin: 0 0 18px;
+  border-left: 2px solid var(--orange, #fa6538);
+  padding-left: 14px;
+}
+#modelSetup p { margin: 6px 0; }
+#modelSetup code { display: block; margin: 4px 0; font-size: 13px; }
+#modelSetup a { display: inline-block; margin-top: 6px; }
+#tryPoints { text-decoration: underline; text-underline-offset: 3px; }
 #start {
   height: 36px;
   padding: 0 18px;

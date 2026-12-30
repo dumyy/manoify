@@ -1,3 +1,4 @@
+import { uiText } from "./language.js";
 import {
   flags,
   camera,
@@ -73,9 +74,9 @@ const isTrace = () => !seq() && data.trace.length && pos < data.trace.length - 1
 const state = () => (isTrace() ? data.trace[pos] : frame());
 const count = () => (seq() ? data.frames.length : data.trace.length || 1);
 const names = [
-  "手腕",
-  ...["拇指", "食指", "中指", "无名指", "小指"].flatMap((x) =>
-    ["根部", "近端", "远端", "指尖"].map((j) => x + j),
+  uiText("手腕"),
+  ...[uiText("拇指"), uiText("食指"), uiText("中指"), uiText("无名指"), uiText("小指")].flatMap((x) =>
+    [uiText("根部"), uiText("近端"), uiText("远端"), uiText("指尖")].map((j) => x + j),
   ),
 ];
 function toast(text) {
@@ -90,13 +91,13 @@ async function request(url, body) {
     body === undefined ? {} : { method: "POST", headers: { "X-Manoify": "1" }, body },
   );
   const out = await r.json();
-  if (!r.ok || out.error) throw Error(out.error || "读取结果失败");
+  if (!r.ok || out.error) throw Error(out.error || uiText("读取结果失败"));
   return out;
 }
 function setBusy(b, label) {
   busy = b;
-  $("processing").hidden = !b || label === "更新网格";
-  $("taskName").textContent = label || "准备工作区";
+  $("processing").hidden = !b || label === uiText("更新网格");
+  $("taskName").textContent = label || uiText("准备工作区");
   $("taskState").textContent = "";
   document.querySelector(".pair").inert = b;
   document.querySelector(".timeline").inert = b;
@@ -107,7 +108,7 @@ function setBusy(b, label) {
   document.body.classList.toggle("running", b);
   document.querySelector(".rack").inert = b;
   $("progress").hidden = !b;
-  $("status").textContent = label || (b ? "计算中" : data?.graspReplay ? "已载入回放" : data ? "拟合完成" : "等待输入");
+  $("status").textContent = label || (b ? uiText("计算中") : data?.graspReplay ? uiText("已载入回放") : data ? uiText("拟合完成") : uiText("等待输入"));
   if (b) {
     stop();
     $("progress").firstElementChild.style.width = "2%";
@@ -119,13 +120,13 @@ function sample(i) {
 let beforeGrasp = null;
 const nativeTrack = () => data?.sequence && data.kind === "3d";
 const videoModes = {
-  physical: "共享手型 + 时序 + 防自穿插",
-  temporal: "共享手型 + 时序优化",
-  smooth: "仅三维时序",
-  direct: "原生输出 · 不拟合",
+  physical: uiText("共享手型 + 时序 + 防自穿插"),
+  temporal: uiText("共享手型 + 时序优化"),
+  smooth: uiText("仅三维时序"),
+  direct: uiText("原生输出 · 不拟合"),
 };
-const pointModes = {temporal:"共享手型 + 时序优化",shared:"仅共享手型",independent:"逐帧独立"};
-const graspNames = { stable: "抓握稳定", map: "接触预测", implicit: "隐式刚体", object: "物体防滑" };
+const pointModes = {temporal:uiText("共享手型 + 时序优化"),shared:uiText("仅共享手型"),independent:uiText("逐帧独立")};
+const graspNames = { stable: uiText("抓握稳定"), map: uiText("接触预测"), implicit: uiText("隐式刚体"), object: uiText("物体防滑") };
 const needsGeometry = mode => mode === "geometry" || mode === "object";
 function touchOverlay(on) {
   flags.touch = on;
@@ -150,22 +151,22 @@ function graspSetup() {
   const available = (info.tactohand || !native || info.rgb) && data.timeline;
   $("graspMode").hidden = $("analyze").hidden = $("graspMode").previousElementSibling.hidden = !available;
   $("objectFile").hidden = !available || !object || (data.sampleObject && !$("objectFile").files.length);
-  $("analyze").textContent = mode === "geometry" ? "载入物体" :
-    native && object ? "三维联合拟合" : "分析接触";
+  $("analyze").textContent = mode === "geometry" ? uiText("载入物体") :
+    native && object ? uiText("三维联合拟合") : uiText("分析接触");
   $("analyze").disabled = !!editing || (object && !data.sampleObject && !$("objectFile").files.length);
-  $("graspHint").textContent = !data.timeline ? "请从原视频运行接触分析。"
-    : !available ? "请配置 TactoHand 与 ffprobe，或启用 RTMPose 接入物体轨迹。"
+  $("graspHint").textContent = !data.timeline ? uiText("请从原视频运行接触分析。")
+    : !available ? uiText("请配置 TactoHand 与 ffprobe，或启用 RTMPose 接入物体轨迹。")
     : object ? (data.sampleObject && !$("objectFile").files.length
-      ? "已匹配视频的内参、物体距离场与轨迹。"
-      : mode === "geometry" ? "提供原片内参、物体网格或距离场及逐帧轨迹，仅显示，不加约束。"
-      : "请提供对应原片的标定、物体距离场与逐帧轨迹。") +
-      (native ? "RTMPose 仅估计腕部平移初值，保留原生三维姿态作为参考。" : "")
-    : native && !temporal ? "仅显示热图。稳定抓握需选择共享手型与时序优化。"
-    : mode === "implicit" ? "根据持续接触估计局部刚体，至少需 3 个非共线锚点。无物体外形。" +
-      (native ? "仅腕相对运动，从网络原始姿态重新优化。" : "相机位移由单目估计。")
-    : native && mode === "stable" ? "从网络原始姿态重新优化，保留三维约束。可能增加穿插，请复核。"
-    : mode === "map" ? "仅标记接触概率，保留手部姿态。"
-    : "稳定抓握时的指间距离。仅凭视频无法判断整手滑动。";
+      ? uiText("已匹配视频的内参、物体距离场与轨迹。")
+      : mode === "geometry" ? uiText("提供原片内参、物体网格或距离场及逐帧轨迹，仅显示，不加约束。")
+      : uiText("请提供对应原片的标定、物体距离场与逐帧轨迹。")) +
+      (native ? uiText("RTMPose 仅估计腕部平移初值，保留原生三维姿态作为参考。") : "")
+    : native && !temporal ? uiText("仅显示热图。稳定抓握需选择共享手型与时序优化。")
+    : mode === "implicit" ? uiText("根据持续接触估计局部刚体，至少需 3 个非共线锚点。无物体外形。") +
+      (native ? uiText("仅腕相对运动，从网络原始姿态重新优化。") : uiText("相机位移由单目估计。"))
+    : native && mode === "stable" ? uiText("从网络原始姿态重新优化，保留三维约束。可能增加穿插，请复核。")
+    : mode === "map" ? uiText("仅标记接触概率，保留手部姿态。")
+    : uiText("稳定抓握时的指间距离。仅凭视频无法判断整手滑动。");
 }
 function graspPanel(f) {
   const a = data.interaction;
@@ -179,33 +180,33 @@ function graspPanel(f) {
   $("beforeGrasp").disabled = !!editing;
   const measured = !!data.tool, inferred = !!data.grip?.length;
   $("showTool").hidden = $("showTrack").hidden = !(measured || inferred);
-  $("showTool").textContent = measured ? "物体" : "刚体";
+  $("showTool").textContent = measured ? uiText("物体") : uiText("刚体");
   $("showPins").hidden = !a?.anchors.some(row => row.some(v => v >= 0));
   $("objectLayers").hidden = $("showPins").hidden && $("showTool").hidden;
   if (!a) {
-    $("toolNote").textContent = "标定物体 · 仅显示外形与轨迹，未约束手部。";
+    $("toolNote").textContent = uiText("标定物体 · 仅显示外形与轨迹，未约束手部。");
     return;
   }
   const obs = f.observation, ids = a.anchors[index].filter(v => v >= 0);
-  $("toolNote").textContent = measured ? "青色为标定物体，绿点为防滑锚点。" :
-    inferred ? "青线为接触点估计的刚体，绿点为手部锚点。" + (nativeTrack() ? "腕相对坐标。" : "相机位移为估计值。") :
-    a.mode === "object" ? "未保存物体几何，仅显示已有接触记录。" :
-    a.mode === "map" ? "仅显示预测概率，未约束手部姿态。" :
-    a.mode === "implicit" ? "未找到足够的稳定接触点，保留原姿态。" : "绿点约束指间距离，无物体模型。";
+  $("toolNote").textContent = measured ? uiText("青色为标定物体，绿点为防滑锚点。") :
+    inferred ? uiText("青线为接触点估计的刚体，绿点为手部锚点。") + (nativeTrack() ? uiText("腕相对坐标。") : uiText("相机位移为估计值。")) :
+    a.mode === "object" ? uiText("未保存物体几何，仅显示已有接触记录。") :
+    a.mode === "map" ? uiText("仅显示预测概率，未约束手部姿态。") :
+    a.mode === "implicit" ? uiText("未找到足够的稳定接触点，保留原姿态。") : uiText("绿点约束指间距离，无物体模型。");
   $("graspName").textContent = graspNames[a.mode];
-  $("pinCount").textContent = ids.length ? ids.length + " 个锚点" : "未锁定";
-  $("obsFrame").textContent = "预测源帧 " + a.source[obs];
-  $("probCount").textContent = a.visibility[obs] < .5 ? "可见性低"
-    : a.probability[obs].filter(x => x >= .5).length + " 点 ≥ 50%";
+  $("pinCount").textContent = ids.length ? ids.length + uiText(" 个锚点") : uiText("未锁定");
+  $("obsFrame").textContent = uiText("预测源帧 ") + a.source[obs];
+  $("probCount").textContent = a.visibility[obs] < .5 ? uiText("可见性低")
+    : a.probability[obs].filter(x => x >= .5).length + uiText(" 点 ≥ 50%");
   $("touchStrip").innerHTML = data.frames.map((p,i) => {
     const k = p.observation;
     const cls = a.anchors[i].some(x => x >= 0) ? "pin" :
       a.visibility[k] >= .5 && a.probability[k].some(x => x >= .5) ? "touch" : "";
     return '<i class="' + cls + (i === index ? " now" : "") + '"></i>';
   }).join("");
-  $("touchStrip").title = "橙色为接触候选，绿色为约束生效，白框为当前帧";
+  $("touchStrip").title = uiText("橙色为接触候选，绿色为约束生效，白框为当前帧");
   $("findContact").disabled = !!editing;
-  $("findContact").textContent = a.mode === "map" ? "定位接触" : "定位抓握";
+  $("findContact").textContent = a.mode === "map" ? uiText("定位接触") : uiText("定位抓握");
 }
 $("graspMode").onchange = $("objectFile").onchange = graspSetup;
 async function analyzeContact(mode, packet = "") {
@@ -241,7 +242,7 @@ bind("findContact", () => {
   const found = data.frames.findIndex((f,i) => a.mode === "map"
     ? a.visibility[f.observation] >= .5 && a.probability[f.observation].some(x => x >= .5)
     : a.anchors[i].some(x => x >= 0));
-  if (found < 0) return toast(a.mode === "map" ? "没有高置信接触" : "未找到稳定抓握，未锁定锚点");
+  if (found < 0) return toast(a.mode === "map" ? uiText("没有高置信接触") : uiText("未找到稳定抓握，未锁定锚点"));
   jump(found);
 });
 async function run(opts, file, refit = false, contact = false) {
@@ -260,7 +261,7 @@ async function run(opts, file, refit = false, contact = false) {
   $("strip").hidden = $("playhead").hidden = $("jumps").hidden = $("worst").hidden = true;
   $("handGuide").toggleAttribute("hidden", true);
   $("locate").hidden = true;
-  setBusy(true, contact ? "准备接触分析" : "读取输入");
+  setBusy(true, contact ? uiText("准备接触分析") : uiText("读取输入"));
   $("devices").hidden = true;
   const started = performance.now();
   $("filename").textContent = opts.name || old.name;
@@ -275,16 +276,16 @@ async function run(opts, file, refit = false, contact = false) {
       await wait(155);
       const s = await request("/status?id=" + job.id);
       if (s.done) break;
-      $("status").textContent = s.message || "拟合中";
-      $("taskName").textContent = s.message || "拟合中";
+      $("status").textContent = uiText(s.message) || uiText("拟合中");
+      $("taskName").textContent = uiText(s.message) || uiText("拟合中");
       const elapsed = Math.floor((performance.now() - started) / 1000);
       $("taskState").textContent = contact && s.progress === 6
-        ? "正在本机推理 · " + elapsed + " 秒"
-        : Math.round(s.progress) + "%" + (contact ? " · " + elapsed + " 秒" : "");
+        ? uiText("正在本机推理 · ") + elapsed + uiText(" 秒")
+        : Math.round(s.progress) + "%" + (contact ? " · " + elapsed + uiText(" 秒") : "");
       $("progress").firstElementChild.style.width = s.progress + "%";
       if (s.preview) {
         $("processing").hidden = true;
-        $("timelineTitle").textContent = "拟合中";
+        $("timelineTitle").textContent = uiText("拟合中");
         $("error").textContent = "…";
         $("bars").innerHTML = "";
         $("legend").innerHTML = "";
@@ -294,14 +295,14 @@ async function run(opts, file, refit = false, contact = false) {
         data = { ...s.base, frames: [{ ...s.first, ...s.preview, contacts: [] }], trace: [] };
         index = pos = 0;
         $("filename").textContent = data.name;
-        $("source").textContent = data.detector;
+        $("source").textContent = uiText(data.detector);
         $("viewTag").textContent = "STEP " + s.preview.step;
-        $("inputTitle").textContent = "输入观测";
+        $("inputTitle").textContent = uiText("输入观测");
         $("inputTag").textContent = "2D";
         $("filemeta").textContent = "";
         $("imSize").textContent = "";
-        $("details").textContent = s.message;
-        $("summary").textContent = "正在尝试两种掌面朝向";
+        $("details").textContent = uiText(s.message);
+        $("summary").textContent = uiText("正在尝试两种掌面朝向");
         $("ticks").textContent = "";
         if (s.preview.step <= lastStep) live = [];
         lastStep = s.preview.step;
@@ -343,7 +344,7 @@ async function run(opts, file, refit = false, contact = false) {
         const seen = data.frames.findIndex(f => a.visibility[f.observation] >= .5 &&
           a.probability[f.observation].some(x => x >= .5));
         if (seen >= 0) index = seen;
-        if (a.mode !== "map") toast("没有稳定锚点，未启用抓握稳定或防滑");
+        if (a.mode !== "map") toast(uiText("没有稳定锚点，未启用抓握稳定或防滑"));
       }
       rig.show = false;
     }
@@ -387,7 +388,7 @@ async function run(opts, file, refit = false, contact = false) {
     pos = op;
     editing = editBackup;
     toast(e.message);
-    if (!data) $("filename").textContent = "请导入单手数据";
+    if (!data) $("filename").textContent = uiText("请导入单手数据");
   } finally {
     setBusy(false);
     if (data) {
@@ -451,20 +452,20 @@ function residuals(bars, weights, mesh) {
   const selected = camera.joint;
   const valid = selected != null && weights[selected] > 0;
   const k = selected ?? peakJoint;
-  const label = (i) => (mesh ? "顶点组 " + (i + 1) : names[i]);
-  const value = (i) => (weights[i] > 0 ? bars[i].toFixed(2) + " " + unit() : "无有效观测");
+  const label = (i) => (mesh ? uiText("顶点组 ") + (i + 1) : names[i]);
+  const value = (i) => (weights[i] > 0 ? bars[i].toFixed(2) + " " + unit() : uiText("无有效观测"));
   $("handGuide").toggleAttribute("hidden", mesh);
   const diagram = $("bars").parentElement;
   diagram.classList.toggle("groups", mesh);
   diagram.classList.toggle("mirror", !mesh && data.side === "left");
-  diagram.title = mesh ? "按顶点编号分组，各组显示最大残差" : "点越大，当前帧的关节残差越大。点击定位";
+  diagram.title = mesh ? uiText("按顶点编号分组，各组显示最大残差") : uiText("点越大，当前帧的关节残差越大。点击定位");
   $("locate").hidden = mesh || !!editing || peakJoint < 0;
-  $("locate").textContent = selected == null ? "定位最大值" : "取消定位";
-  $("locate").title = selected == null ? "标出最大残差关节，也可以点击下方任意关节" : "清除当前关节标记";
+  $("locate").textContent = selected == null ? uiText("定位最大值") : uiText("取消定位");
+  $("locate").title = selected == null ? uiText("标出最大残差关节，也可以点击下方任意关节") : uiText("清除当前关节标记");
   $("locate").classList.toggle("active", selected != null);
   $("legend").textContent = "";
   for (const caption of [
-    mesh ? "顶点分组峰值" : k < 0 ? "关节残差" : (selected == null ? "最大 · " : "定位 · ") + label(k),
+    mesh ? uiText("顶点分组峰值") : k < 0 ? uiText("关节残差") : (selected == null ? uiText("最大 · ") : uiText("定位 · ")) + label(k),
     k < 0 ? "—" : value(k),
   ]) {
     const s = document.createElement("span");
@@ -489,7 +490,7 @@ function residuals(bars, weights, mesh) {
         };
         b.onpointerleave = () => {
           $("legend").firstElementChild.textContent =
-            k < 0 ? "关节残差" : (selected == null ? "最大 · " : "定位 · ") + label(k);
+            k < 0 ? uiText("关节残差") : (selected == null ? uiText("最大 · ") : uiText("定位 · ")) + label(k);
           $("legend").lastElementChild.textContent = k < 0 ? "—" : value(k);
         };
         b.setAttribute("aria-label", b.title);
@@ -554,8 +555,8 @@ function updateTransport(xs, traced) {
       const cell = document.createElement(src ? "img" : "span");
       if (src) {
         cell.src = src;
-        cell.alt = "源帧 " + f.index;
-      } else cell.textContent = "缺帧";
+        cell.alt = uiText("源帧 ") + f.index;
+      } else cell.textContent = uiText("缺帧");
       strip.append(cell);
     }
   }
@@ -583,7 +584,7 @@ function paint(viewOnly = false) {
   drawMesh(data, f, st, err, scale);
   $("scale").hidden = !flags.heat && !flags.touch;
   $("scale").classList.toggle("touch", flags.touch);
-  $("scale").textContent = flags.touch ? "接触概率 0 — 100%" : "0 — " + scale + " " + unit();
+  $("scale").textContent = flags.touch ? uiText("接触概率 0 — 100%") : "0 — " + scale + " " + unit();
   return err;
 }
 function render() {
@@ -605,44 +606,44 @@ function render() {
   $("mediaType").innerHTML = icon(data.multi ? "orbit" : seq() ? "cam" : is2 ? "pic" : "cube");
   $("filename").textContent = data.name;
   const devices = Object.entries(data.devices || {}).map(([stage, device]) => {
-    const label = device?.startsWith("cuda") ? "GPU" : device === "cpu" ? "CPU" : "未知";
-    return stage + " " + label;
+    const label = device?.startsWith("cuda") ? "GPU" : device === "cpu" ? "CPU" : uiText("未知");
+    return uiText(stage) + " " + label;
   });
   $("devices").hidden = !devices.length;
   const label = devices.join(" · ");
   if ($("devices").textContent !== label) $("devices").textContent = label;
   $("filemeta").textContent =
-    (data.side === "left" ? "左手" : "右手") +
+    (data.side === "left" ? uiText("左手") : uiText("右手")) +
     "  /  " +
-    (seq() ? data.frames.length + " 帧" : "单帧") +
+    (seq() ? data.frames.length + uiText(" 帧") : uiText("单帧")) +
     "  /  " +
-    (nativeTrack() ? (data.tool ? "MANO · 相机坐标" : "MANO · 腕相对") : mesh ? "Mesh" : is2 ? "2D → MANO" : "3D → MANO");
-  $("inputTitle").textContent = data.multi ? "同步观测" : mesh && f.image ? "输入照片" : mesh ? "输入网格" : "输入观测";
+    (nativeTrack() ? (data.tool ? uiText("MANO · 相机坐标") : uiText("MANO · 腕相对")) : mesh ? "Mesh" : is2 ? "2D → MANO" : "3D → MANO");
+  $("inputTitle").textContent = data.multi ? uiText("同步观测") : mesh && f.image ? uiText("输入照片") : mesh ? uiText("输入网格") : uiText("输入观测");
   $("graspSwitch").hidden = !data.graspReplay;
   if (data.graspReplay) $("graspSwitch").value = data.graspReplay;
-  $("detail").textContent = data.graspReplay ? "手物" : "手部";
-  $("source").textContent = data.detector;
+  $("detail").textContent = data.graspReplay ? uiText("手物") : uiText("手部");
+  $("source").textContent = uiText(data.detector);
   $("inputTag").textContent = mesh
-    ? (f.image ? (data.steps === 0 ? "原生参数 · 回放残差" : "单图 · 网格拟合残差") : "778 VERTICES")
+    ? (f.image ? (data.steps === 0 ? uiText("原生参数 · 回放残差") : uiText("单图 · 网格拟合残差")) : "778 VERTICES")
     : f.points.filter((a) => a.at(-1) > 0).length + " / 21  " + (is2 ? "2D" : "3D");
   if (nativeTrack()) {
-    $("inputTitle").textContent = data.graspReplay ? "手物回放" : f.image ? "视频输入" : "三维参考";
-    $("inputTag").textContent = f.image ? (camera.whole ? "原片" : data.graspReplay ? "手物特写" : "跟踪框") : "网络原始关节";
+    $("inputTitle").textContent = data.graspReplay ? uiText("手物回放") : f.image ? uiText("视频输入") : uiText("三维参考");
+    $("inputTag").textContent = f.image ? (camera.whole ? uiText("原片") : data.graspReplay ? uiText("手物特写") : uiText("跟踪框")) : uiText("网络原始关节");
   }
   $("viewTag").textContent = tr
     ? "STEP " + state().step
     : seq()
-      ? "源帧 " + f.index
+      ? uiText("源帧 ") + f.index
       : "778 V · " + data.faces.length + " F";
   $("pen").hidden = !is2;
   $("pen").classList.toggle("active", !!editing);
   $("editbar").hidden = !editing;
-  $("applyEdit").textContent = data.interaction ? "重拟合并清除接触分析" : data.sequence ? "按修正点重拟合整段" : "按修正点拟合";
+  $("applyEdit").textContent = data.interaction ? uiText("重拟合并清除接触分析") : data.sequence ? uiText("按修正点重拟合整段") : uiText("按修正点拟合");
   $("camera").classList.toggle("editing", !!editing);
-  $("viewhint").textContent = editing ? "拖动关键点 · 右键切换可见性" : "拖动旋转 · 滚轮缩放";
+  $("viewhint").textContent = editing ? uiText("拖动关键点 · 右键切换可见性") : uiText("拖动旋转 · 滚轮缩放");
   const native = mesh && data.steps === 0;
-  $("metric").textContent = native ? "参数回放差值" : mesh ? "平均顶点残差" : is2 ? "平均重投影误差" : "平均关节残差";
-  if (nativeTrack()) $("metric").textContent = "相对原预测的关节偏移";
+  $("metric").textContent = native ? uiText("参数回放差值") : mesh ? uiText("平均顶点残差") : is2 ? uiText("平均重投影误差") : uiText("平均关节残差");
+  if (nativeTrack()) $("metric").textContent = uiText("相对原预测的关节偏移");
   const w = f.points.map((p) => (mesh ? 1 : p.at(-1)));
   const avg = tr ? err.reduce((s, x, i) => s + x * w[i], 0) / w.reduce((a, b) => a + b) : f.mean;
   $("error").innerHTML = avg.toFixed(2) + " <small>" + unit() + "</small>";
@@ -661,64 +662,64 @@ function render() {
     $(key).className = x > 0.01 ? "warn" : "ok";
   }
   $("fix").disabled = tr || !info.refine || !!editing;
-  $("fix").title = info.refine ? "限制位移的局部修正" : "缺少本地姿态先验";
+  $("fix").title = info.refine ? uiText("限制位移的局部修正") : uiText("缺少本地姿态先验");
   const row = (a, b) => '<div class="row">' + a + "<strong>" + b + "</strong></div>";
   $("details").innerHTML =
     row(
-      "求解器",
-      data.algorithm === "参数回放" ? data.algorithm : data.algorithm + " · " + data.steps + " 步",
+      uiText("求解器"),
+      data.algorithm === "参数回放" ? uiText(data.algorithm) : uiText(data.algorithm) + " · " + data.steps + uiText(" 步"),
     ) +
-    row("输出", "MANO · 45D") +
-    (is2 || data.predictor === "a2j" ? row("相机内参", data.calibrated ? "已提供" : "估算") : "") +
-    row("处理耗时", data.seconds.toFixed(2) + " s") +
-    (is2 ? row("平均观测权重", (w.reduce((a, b) => a + b, 0) / w.length).toFixed(2)) : "");
+    row(uiText("输出"), "MANO · 45D") +
+    (is2 || data.predictor === "a2j" ? row(uiText("相机内参"), data.calibrated ? uiText("已提供") : uiText("估算")) : "") +
+    row(uiText("处理耗时"), data.seconds.toFixed(2) + " s") +
+    (is2 ? row(uiText("平均观测权重"), (w.reduce((a, b) => a + b, 0) / w.length).toFixed(2)) : "");
   $("summary").textContent = seq()
-    ? "源帧 " + f.index + "  ·  " + (data.timeline ? data.timeline.fps.toFixed(1) + " fps · 采样步长 " + data.sequence.stride : data.fps ? data.fps.toFixed(1) + " fps" : "序列")
-    : "21 个关节   /   778 个顶点   /   " + data.faces.length + " 个面";
+    ? uiText("源帧 ") + f.index + "  ·  " + (data.timeline ? data.timeline.fps.toFixed(1) + uiText(" fps · 采样步长 ") + data.sequence.stride : data.fps ? data.fps.toFixed(1) + " fps" : uiText("序列"))
+    : uiText("21 个关节   /   778 个顶点   /   ") + data.faces.length + uiText(" 个面");
   $("footnote").textContent = editing
-    ? "拖动后点击「按修正点拟合」"
+    ? uiText("拖动后点击「按修正点拟合」")
     : is2
       ? data.calibrated
-        ? "单目拟合 · 深度存在歧义"
-        : "内参为估算值 · 深度与尺度仅供参考"
-      : data.predictor === "a2j" ? "腕深由掌部几何估算 · 残差单位 mm" : "三维坐标以米导出";
+        ? uiText("单目拟合 · 深度存在歧义")
+        : uiText("内参为估算值 · 深度与尺度仅供参考")
+      : data.predictor === "a2j" ? uiText("腕深由掌部几何估算 · 残差单位 mm") : uiText("三维坐标以米导出");
   if (data.sequence) {
     const { mode, sampled, missed } = data.sequence;
     const method = (nativeTrack() ? videoModes : pointModes)[mode];
     const skipped = sampled - data.frames.length;
     const src = data.frames.map((f) => f.index);
     $("details").innerHTML =
-      row("视频拟合", method) +
-      row("有效帧", data.frames.length + " / " + sampled) +
-      (nativeTrack() ? row("姿态来源", data.detector) : row("相机内参", data.calibrated ? "已提供" : "估算")) +
-      row(data.graspReplay ? "回放载入" : "处理耗时", data.seconds.toFixed(2) + " s") +
-      row("源帧", f.index);
+      row(uiText("视频拟合"), method) +
+      row(uiText("有效帧"), data.frames.length + " / " + sampled) +
+      (nativeTrack() ? row(uiText("姿态来源"), data.detector) : row(uiText("相机内参"), data.calibrated ? uiText("已提供") : uiText("估算"))) +
+      row(data.graspReplay ? uiText("回放载入") : uiText("处理耗时"), data.seconds.toFixed(2) + " s") +
+      row(uiText("源帧"), f.index);
     $("footnote").textContent = editing
-      ? "重拟合整段会重新求解姿态和手型"
+      ? uiText("重拟合整段会重新求解姿态和手型")
       : skipped
-        ? "跳过 " + skipped + " 帧 · 跟踪缺失 " + missed + " · 观测无效 " + (skipped - missed)
-        : nativeTrack() && !data.tool ? method + " · 腕相对，无绝对位移" : method + " · " + (data.calibrated ? "相机已标定" : "估算内参");
+        ? uiText("跳过 ") + skipped + uiText(" 帧 · 跟踪缺失 ") + missed + uiText(" · 观测无效 ") + (skipped - missed)
+        : nativeTrack() && !data.tool ? method + uiText(" · 腕相对，无绝对位移") : method + " · " + (data.calibrated ? uiText("相机已标定") : uiText("估算内参"));
     $("footnote").title =
-      "跳过的源帧（从 0 开始） " +
+      uiText("跳过的源帧（从 0 开始） ") +
       Array.from({ length: sampled }, (_, i) => i * data.sequence.stride)
         .filter((i) => !src.includes(i))
         .join(", ");
-    $("viewTag").textContent = "源帧 " + f.index;
+    $("viewTag").textContent = uiText("源帧 ") + f.index;
   } else $("footnote").title = "";
   const traced = !seq() && data.trace.length > 0;
-  $("ticks").title = seq() ? "源帧编号 · 横轴按有效帧排列" : traced ? "优化步数" : "观测序号";
-  $("timelineTitle").textContent = data.timeline ? "有效帧" : seq() ? "序列回放" : traced ? "拟合回放" : native ? "参数回放差值" : "观测残差";
+  $("ticks").title = seq() ? uiText("源帧编号 · 横轴按有效帧排列") : traced ? uiText("优化步数") : uiText("观测序号");
+  $("timelineTitle").textContent = data.timeline ? uiText("有效帧") : seq() ? uiText("序列回放") : traced ? uiText("拟合回放") : native ? uiText("参数回放差值") : uiText("观测残差");
   $("counter").textContent = seq()
-    ? "第 " + (pos + 1) + " / " + n + " 帧"
+    ? uiText("第 ") + (pos + 1) + " / " + n + uiText(" 帧")
     : traced
-      ? data.trace[pos].step + " / " + data.steps + " 步"
+      ? data.trace[pos].step + " / " + data.steps + uiText(" 步")
       : "";
   $("loss").textContent =
     traced && f.changed
-      ? "原始轨迹 · 已调整"
+      ? uiText("原始轨迹 · 已调整")
       : traced
         ? "Loss " + data.trace[pos].loss.toFixed(5)
-        : "均值 " + avg.toFixed(2) + " " + unit();
+        : uiText("均值 ") + avg.toFixed(2) + " " + unit();
   $("seek").max = n - 1;
   $("seek").value = pos;
   for (const k of ["play", "prev", "next", "seek", "rate"]) $(k).disabled = n <= 1 || !!editing;
@@ -735,11 +736,11 @@ function render() {
   ).join("");
   $("seek").setAttribute("aria-valuetext", $("counter").textContent);
   $("export").disabled = tr || !!editing;
-  $("export").title = tr ? "回到最后一步后导出" : "导出最终结果";
+  $("export").title = tr ? uiText("回到最后一步后导出") : uiText("导出最终结果");
   $("pen").disabled = tr;
   $("rerun").disabled = !!editing;
-  $("rerun").lastChild.textContent = data.graspReplay ? "重新载入" : "重新拟合";
-  $("rerun").title = data.graspReplay ? "恢复示例的已保存结果" : "重新求解原始输入";
+  $("rerun").lastChild.textContent = data.graspReplay ? uiText("重新载入") : uiText("重新拟合");
+  $("rerun").title = data.graspReplay ? uiText("恢复示例的已保存结果") : uiText("重新求解原始输入");
   const refittable = data.graspReplay && info.graspGallery?.some(
     item => item.key === data.graspReplay && item.refit
   ) && $("videoPredictor").options.length;
@@ -756,23 +757,23 @@ function render() {
     const views = f.views,
       allViews = [...new Set(data.frames.flatMap((f) => f.views.map((v) => v.camera)))].sort();
     const active = views.find((v) => v.camera === camera.source) || views[0];
-    $("viewTag").textContent = "源帧 " + f.index;
+    $("viewTag").textContent = uiText("源帧 ") + f.index;
     $("inputTag").textContent = f.views[0].image
       ? "CAM " + (1 + allViews.indexOf(active.camera)) + " · " + active.camera
-      : "融合网格";
+      : uiText("融合网格");
     if (camera.source != null && camera.source !== active.camera) {
-      $("inputTag").textContent = "所选机位缺帧 · 显示 CAM " + (1 + allViews.indexOf(active.camera));
+      $("inputTag").textContent = uiText("所选机位缺帧 · 显示 CAM ") + (1 + allViews.indexOf(active.camera));
       $("inputTag").classList.add("fallback");
     }
     if (photo && data.scene?.anchor === "reference" && flags.surface)
-      $("inputTag").textContent += " · 参考腕定位";
+      $("inputTag").textContent += uiText(" · 参考腕定位");
     $("angles").innerHTML = "";
     allViews.forEach((v, i) => {
       const el = document.createElement("button");
       el.textContent = String(i + 1).padStart(2, "0");
       el.disabled = !views.some((a) => a.camera === v);
       el.classList.toggle("active", active.camera === v);
-      el.title = "相机 " + v;
+      el.title = uiText("相机 ") + v;
       el.onclick = () => {
         camera.source = v;
         if (!rig.show) view(0, 0);
@@ -780,14 +781,14 @@ function render() {
       };
       $("angles").append(el);
     });
-    $("footnote").textContent = "共享手型 + 弱时序 · 腕相对世界坐标";
-    $("filemeta").textContent = data.frames.length + " 帧 / 多视角融合";
-    $("metric").textContent = "相对融合网格的残差";
+    $("footnote").textContent = uiText("共享手型 + 弱时序 · 腕相对世界坐标");
+    $("filemeta").textContent = data.frames.length + uiText(" 帧 / 多视角融合");
+    $("metric").textContent = uiText("相对融合网格的残差");
     $("details").innerHTML =
-      row("求解器", "LM + L-BFGS") +
-      row("本帧机位", views.length) +
-      row("输出", "MANO · 45D") +
-      row("处理耗时", data.seconds.toFixed(2) + " s");
+      row(uiText("求解器"), "LM + L-BFGS") +
+      row(uiText("本帧机位"), views.length) +
+      row(uiText("输出"), "MANO · 45D") +
+      row(uiText("处理耗时"), data.seconds.toFixed(2) + " s");
   }
   document.querySelector("[data-tab=params]").disabled = tr || !!editing;
   const moving = hasMotion(data);
@@ -797,13 +798,13 @@ function render() {
     const wrist = f.j[0],
       start = data.frames[0].j[0];
     const delta = wrist.map((x, i) => x - start[i]);
-    $("viewhint").textContent = "距起点 " + (Math.hypot(...delta) * 100).toFixed(1) + " cm";
+    $("viewhint").textContent = uiText("距起点 ") + (Math.hypot(...delta) * 100).toFixed(1) + " cm";
     $("footnote").textContent =
-      "相机坐标估计 · 腕点偏移 XYZ  " +
+      uiText("相机坐标估计 · 腕点偏移 XYZ  ") +
       delta.map((v) => (100 * v).toFixed(1)).join(" / ") +
       " cm" +
       (data.sequence?.sampled > data.frames.length
-        ? " · 跳过 " + (data.sequence.sampled - data.frames.length) + " 帧"
+        ? uiText(" · 跳过 ") + (data.sequence.sampled - data.frames.length) + uiText(" 帧")
         : "");
   }
   $("scene").hidden = !data.scene && !is2 && !data.tool;
@@ -816,16 +817,16 @@ function render() {
   if (rig.show) {
     $("viewTag").textContent = data.scene
       ? data.scene.anchor === "reference"
-        ? "参考腕定位"
-        : "输入腕定位"
+        ? uiText("参考腕定位")
+        : uiText("输入腕定位")
       : data.calibrated
         ? f.mapping
-          ? "单目 · 已知内参"
-          : "单目 · 画幅估算"
-        : "单目 · 估算内参";
+          ? uiText("单目 · 已知内参")
+          : uiText("单目 · 画幅估算")
+        : uiText("单目 · 估算内参");
     $("footnote").textContent = data.scene
-      ? "绿为当前机位 · 蓝为可选 · 灰为缺帧或未参与 · 点编号切换"
-      : "虚线连接光心与手腕 · 单目距离为拟合估计";
+      ? uiText("绿为当前机位 · 蓝为可选 · 灰为缺帧或未参与 · 点编号切换")
+      : uiText("虚线连接光心与手腕 · 单目距离为拟合估计");
   }
   if (tr || editing) tab("quality");
 }
@@ -910,9 +911,9 @@ all("[data-flag]").forEach(
       flags[key] = !flags[key];
       if (!flags.solid && !flags.wire && !flags.bones) flags[key] = true;
       if (key === "contacts" && flags[key] && data && !frame().contacts.length)
-        toast("当前帧未检测到非相邻区域穿插");
+        toast(uiText("当前帧未检测到非相邻区域穿插"));
       if (key === "heat" && flags[key])
-        toast(data.kind === "mesh" ? "显示对应顶点残差" : "按最近有效关节的残差着色");
+        toast(data.kind === "mesh" ? uiText("显示对应顶点残差") : uiText("按最近有效关节的残差着色"));
       btn.classList.toggle("active", flags[key]);
       if (!flags.surface && (data.multi || (!flags.points && !flags.project))) setCompare(false);
       if (key === "surface") return render();
@@ -974,7 +975,7 @@ mesh.onpointerup = (e) => {
   const pin = hitRig(e.offsetX, e.offsetY);
   if (!pin) return;
   if (!pin.available) {
-    toast("此机位本帧没有参与融合");
+    toast(uiText("此机位本帧没有参与融合"));
     return;
   }
   camera.source = pin.id;
@@ -989,7 +990,7 @@ mesh.onpointermove = (e) => {
         ? "pointer"
         : "not-allowed"
       : "grab";
-  mesh.title = pin ? pin.id + (pin.available ? " · 切换机位" : " · 本帧未参与") : "";
+  mesh.title = pin ? pin.id + (pin.available ? uiText(" · 切换机位") : uiText(" · 本帧未参与")) : "";
   if (!startDrag) return;
   const [x, y, pan] = startDrag,
     dx = e.clientX - x,
@@ -1048,7 +1049,7 @@ all(".tab").forEach((el) => (el.onclick = () => tab(el.dataset.tab)));
 async function change(changes) {
   if (busy || !data || isTrace()) return;
   stop();
-  setBusy(true, "更新网格");
+  setBusy(true, uiText("更新网格"));
   try {
     const before = frame().crossing;
     data.frames[index] = await request("/edit", JSON.stringify({ id, index, ...changes }));
@@ -1058,7 +1059,7 @@ async function change(changes) {
     }
     data.frames[index].changed = !changes.reset;
     if (changes.refine)
-      toast("穿插交线 " + before.toFixed(2) + " → " + frame().crossing.toFixed(2) + " mm");
+      toast(uiText("穿插交线 ") + before.toFixed(2) + " → " + frame().crossing.toFixed(2) + " mm");
   } catch (e) {
     toast(e.message);
   } finally {
@@ -1069,8 +1070,8 @@ async function change(changes) {
 }
 bind("fix", () => change({ refine: true }));
 bind("reset", () => change({ reset: true }));
-$("joint").innerHTML = ["食指", "中指", "小指", "无名指", "拇指"]
-  .flatMap((n) => ["根部", "中段", "末段"].map((p) => "<option>" + n + " · " + p + "</option>"))
+$("joint").innerHTML = [uiText("食指"), uiText("中指"), uiText("小指"), uiText("无名指"), uiText("拇指")]
+  .flatMap((n) => [uiText("根部"), uiText("中段"), uiText("末段")].map((p) => "<option>" + n + " · " + p + "</option>"))
   .join("");
 function params() {
   if (!data || busy) return;
@@ -1082,10 +1083,10 @@ function params() {
   const locked = (k === "shape" && data.sequence && !["independent","direct","smooth"].includes(data.sequence.mode)) ||
     (k === "translation_m" && nativeTrack());
   const [hint, a, hi, step] = {
-    shape: [locked ? "整段共用同一手型 · 只读" : "十维手型系数 · 修改仅应用于当前帧", f.shape, 4, 0.01],
-    pose: ["相对 MANO 均值的局部轴角偏移 · 弧度", f.pose.slice(start, start + 3), 3.15, 0.01],
-    rotate: ["按相机坐标轴增量旋转 · 松开后应用并归零", [0, 0, 0], 90, 1],
-    translation_m: [nativeTrack() && !data.tool ? "以腕为原点 · 未估计绝对位移" : "腕部三维坐标 · 米", f.translation_m, 1.5, 0.001],
+    shape: [locked ? uiText("整段共用同一手型 · 只读") : uiText("十维手型系数 · 修改仅应用于当前帧"), f.shape, 4, 0.01],
+    pose: [uiText("相对 MANO 均值的局部轴角偏移 · 弧度"), f.pose.slice(start, start + 3), 3.15, 0.01],
+    rotate: [uiText("按相机坐标轴增量旋转 · 松开后应用并归零"), [0, 0, 0], 90, 1],
+    translation_m: [nativeTrack() && !data.tool ? uiText("以腕为原点 · 未估计绝对位移") : uiText("腕部三维坐标 · 米"), f.translation_m, 1.5, 0.001],
   }[k];
   $("paramHint").textContent = hint;
   const el = $("sliders");
@@ -1191,11 +1192,11 @@ async function runInput(opts, file) {
   if (sampleAction !== undefined) last.opts.sampleAction = sampleAction;
   if (sampleAction) {
     if (!data.sampleObject) {
-      toast("未匹配到标定物体，已保留手部拟合结果");
+      toast(uiText("未匹配到标定物体，已保留手部拟合结果"));
       return;
     }
     if (sampleAction === "object" && !["physical", "temporal"].includes(data.sequence.mode)) {
-      toast("当前有效帧不足，未启用联合防滑");
+      toast(uiText("当前有效帧不足，未启用联合防滑"));
       return;
     }
     await analyzeContact(sampleAction);
@@ -1205,10 +1206,10 @@ async function configureGrasp(key, previous = null) {
   if (busy) return;
   stop();
   $("library").close();
-  setBusy(true, "读取抓握原片");
+  setBusy(true, uiText("读取抓握原片"));
   try {
     const res = await fetch("/video-sample?grasp=" + encodeURIComponent(key));
-    if (!res.ok) throw Error("未找到原片或对应物体数据");
+    if (!res.ok) throw Error(uiText("未找到原片或对应物体数据"));
     const file = new File([await res.blob()], "DexYCB_" + key + ".mp4", {type:"video/mp4"});
     const predictor = previous?.predictor;
     const tracking = previous?.sequence.method;
@@ -1303,13 +1304,13 @@ function selectHand(index) {
   roi = hand.roi;
   $("hand").value = hand.side;
   $("start").disabled = false;
-  $("detectStatus").textContent = "已选 " + (index + 1) + " / " + candidates.length + " · 可修改手别";
+  $("detectStatus").textContent = uiText("已选 ") + (index + 1) + " / " + candidates.length + uiText(" · 可修改手别");
   drawCrop();
 }
 function manual() {
   generation++;
   $("start").disabled = false;
-  $("detectStatus").textContent = roi ? "手动框选 · 请确认手别" : "使用全图 · 请确认手别";
+  $("detectStatus").textContent = roi ? uiText("手动框选 · 请确认手别") : uiText("使用全图 · 请确认手别");
   drawCrop();
 }
 async function findHands() {
@@ -1320,15 +1321,15 @@ async function findHands() {
   $("candidates").replaceChildren();
   drawCrop();
   $("start").disabled = true;
-  $("detectStatus").textContent = "正在检测…";
+  $("detectStatus").textContent = uiText("正在检测…");
   try {
     const result = await request("/detect?method=" + method, selected);
     if (ticket !== generation) return;
     if (result.size[0] !== crop.width || result.size[1] !== crop.height)
-      throw Error("图像方向不一致，请转存为 PNG");
+      throw Error(uiText("图像方向不一致，请转存为 PNG"));
     candidates = result.boxes;
     if (!candidates.length) {
-      $("detectStatus").textContent = "未检出手，请换模型或手动框选";
+      $("detectStatus").textContent = uiText("未检出手，请换模型或手动框选");
       return;
     }
     candidates.forEach(({ side, score }, i) => {
@@ -1337,9 +1338,9 @@ async function findHands() {
         i +
         1 +
         " · " +
-        (side === "left" ? "左手" : "右手") +
+        (side === "left" ? uiText("左手") : uiText("右手")) +
         " · " +
-        (method === "mediapipe" ? "手别 " : "检测 ") +
+        (method === "mediapipe" ? uiText("手别 ") : uiText("检测 ")) +
         Math.round(score * 100) +
         "%";
       button.onclick = () => selectHand(i);
@@ -1347,7 +1348,7 @@ async function findHands() {
     });
     selectHand(0);
   } catch (e) {
-    if (ticket === generation) $("detectStatus").textContent = "检测失败，可手动框选 · " + e.message;
+    if (ticket === generation) $("detectStatus").textContent = uiText("检测失败，可手动框选 · ") + e.message;
   }
 }
 $("detector").onchange = findHands;
@@ -1367,10 +1368,10 @@ function photoOptions() {
   $("intrinsics").hidden = direct && !a2j;
   if (!$("predictorField").hidden) {
     $("advice").textContent = a2j
-      ? "A2J+ 仅支持右手。请框紧整只手，模型会自动扩框。可填写原图内参，腕深由掌部几何估算。"
+      ? uiText("A2J+ 仅支持右手。请框紧整只手，模型会自动扩框。可填写原图内参，腕深由掌部几何估算。")
       : direct
-      ? "单图三维输出不含绝对深度。HaMeR 和 WiLoR 原生参数仅支持右手。"
-      : "选择手框并核对手别。未提供内参时估算焦距和光心。";
+      ? uiText("单图三维输出不含绝对深度。HaMeR 和 WiLoR 原生参数仅支持右手。")
+      : uiText("选择手框并核对手别。未提供内参时估算焦距和光心。");
   }
 }
 $("predictor").onchange = photoOptions;
@@ -1394,18 +1395,18 @@ function videoAdvice() {
     action.options[0].disabled = !geometry || !info.tactohand || !temporal;
     action.options[1].disabled = !geometry;
     if (action.selectedOptions[0]?.disabled) action.value = geometry ? "geometry" : "";
-    $("advice").textContent = (tracked ? "缺失帧跳过。" : "请确认手别并框选整段手部。") +
-      (action.value === "object" ? "拟合后使用 TactoHand、标定物体与轨迹联合防滑。"
-        : action.value === "geometry" ? "拟合后显示标定物体和轨迹，不加防滑约束。"
-        : "仅处理手部，可在拟合后追加接触分析。") +
-      (native && action.value ? "RTMPose 仅估计腕部平移初值。" : "") +
-      (!temporal ? "联合防滑需要共享手型与时序优化。" : "");
+    $("advice").textContent = (tracked ? uiText("缺失帧跳过。") : uiText("请确认手别并框选整段手部。")) +
+      (action.value === "object" ? uiText("拟合后使用 TactoHand、标定物体与轨迹联合防滑。")
+        : action.value === "geometry" ? uiText("拟合后显示标定物体和轨迹，不加防滑约束。")
+        : uiText("仅处理手部，可在拟合后追加接触分析。")) +
+      (native && action.value ? uiText("RTMPose 仅估计腕部平移初值。") : "") +
+      (!temporal ? uiText("联合防滑需要共享手型与时序优化。") : "");
     return;
   }
-  $("advice").textContent = (tracked ? "自动跟踪一只手，缺失帧跳过。" : "固定框需覆盖整段动作，请确认手别。") +
-    (native ? "三维姿态以腕为原点，不使用二维点。少于 3 个有效帧时保留原生输出。"
-     : "RTMPose 使用二维重投影，可估算腕部位移或接入标定物体。") +
-    "最多 256 个采样帧、128 MB。";
+  $("advice").textContent = (tracked ? uiText("自动跟踪一只手，缺失帧跳过。") : uiText("固定框需覆盖整段动作，请确认手别。")) +
+    (native ? uiText("三维姿态以腕为原点，不使用二维点。少于 3 个有效帧时保留原生输出。")
+     : uiText("RTMPose 使用二维重投影，可估算腕部位移或接入标定物体。")) +
+    uiText("最多 256 个采样帧、128 MB。");
 }
 $("videoPredictor").onchange = () => videoOptions();
 $("sampleAction").onchange = $("videoFit").onchange = videoAdvice;
@@ -1415,9 +1416,9 @@ function trackingMode() {
   if (auto) $("hand").value = "auto";
   else if ($("hand").value === "auto") $("hand").value = "right";
   $("boxHint").textContent = auto
-    ? "可框选首帧指定目标，后续自动跟踪"
-    : "拖动可重新框选，请保留手腕和指尖";
-  $("uncrop").textContent = auto ? "自动选手" : "使用全图";
+    ? uiText("可框选首帧指定目标，后续自动跟踪")
+    : uiText("拖动可重新框选，请保留手腕和指尖");
+  $("uncrop").textContent = auto ? uiText("自动选手") : uiText("使用全图");
   videoAdvice();
 }
 $("tracking").onchange = trackingMode;
@@ -1441,8 +1442,8 @@ function choose(file, previous = null) {
   if (info.hands?.length === 0 || (rgb && !info.rgb && (video ? !$("videoPredictor").options.length : !info.predictors?.length))) {
     $("start").disabled = true;
     $("advice").textContent = info.hands?.length === 0
-      ? "请设置 MANO_DIR 指向授权模型目录并重启工作台。"
-      : "请配置可用的预测模型。也可直接导入 JSON、NPZ 或 OBJ。";
+      ? uiText("请设置 MANO_DIR 指向授权模型目录并重启工作台。")
+      : uiText("请运行 manoify models install rtmpose 并重启。也可直接导入 JSON、NPZ 或 OBJ。");
     return;
   }
   photos = !!(rgb && !video && $("detector").options.length);
@@ -1452,11 +1453,11 @@ function choose(file, previous = null) {
   $("stride").value = 1;
   $("advice").textContent = rgb
     ? (photos
-        ? "点击候选框选择一只手。镜像照片请核对左右手。"
+        ? uiText("点击候选框选择一只手。镜像照片请核对左右手。")
         : video
-          ? "视频全程使用同一手框。"
-          : "请框选单只手。") + "未提供内参时估算焦距与光心，深度和尺度仅供参考。"
-    : "JSON / NPZ 支持 points、joints_3d、mano_vertices。文件中的手别、单位、内参优先。OBJ 需为标准 MANO 顺序的 778 个顶点。";
+          ? uiText("视频全程使用同一手框。")
+          : uiText("请框选单只手。")) + uiText("未提供内参时估算焦距与光心，深度和尺度仅供参考。")
+    : uiText("JSON / NPZ 支持 points、joints_3d、mano_vertices。文件中的手别、单位、内参优先。OBJ 需为标准 MANO 顺序的 778 个顶点。");
   $("videoFields").hidden = !(video && info?.videoTracking);
   photoOptions();
   if (previous) {
@@ -1469,7 +1470,7 @@ function choose(file, previous = null) {
   if (!rgb) return;
   if (video && info?.videoTracking) {
     $("start").disabled = true;
-    $("advice").textContent = "正在本机读取首帧…";
+    $("advice").textContent = uiText("正在本机读取首帧…");
     request("/video-preview?name=" + encodeURIComponent(file.name), file)
       .then(async (result) => {
         if (ticket !== generation) return;
@@ -1481,11 +1482,11 @@ function choose(file, previous = null) {
         $("stride").value = previous?.stride || Math.max(1, Math.ceil(result.count / 256));
         trackingMode();
         if (previous) $("hand").value = previous.side;
-        if (result.count) $("boxHint").textContent = result.count + " 帧 · " + $("boxHint").textContent;
+        if (result.count) $("boxHint").textContent = result.count + uiText(" 帧 · ") + $("boxHint").textContent;
         $("start").disabled = false;
       })
       .catch((err) => {
-        if (ticket === generation) $("advice").textContent = "视频预览失败 · " + err.message;
+        if (ticket === generation) $("advice").textContent = uiText("视频预览失败 · ") + err.message;
       });
     return;
   }
@@ -1493,7 +1494,7 @@ function choose(file, previous = null) {
   if (video) {
     const v = $("movie");
     v.onerror = () => {
-      if (ticket === generation) $("boxHint").textContent = "浏览器暂不支持预览，可直接在本机解码";
+      if (ticket === generation) $("boxHint").textContent = uiText("浏览器暂不支持预览，可直接在本机解码");
     };
     v.onloadeddata = () => {
       if (ticket !== generation) return;
@@ -1507,7 +1508,7 @@ function choose(file, previous = null) {
       if (ticket === generation) setupPreview(im, im.naturalWidth, im.naturalHeight);
     };
     im.onerror = () => {
-      if (ticket === generation) $("advice").textContent = "无法预览图片，请检查文件格式。";
+      if (ticket === generation) $("advice").textContent = uiText("无法预览图片，请检查文件格式。");
     };
     im.src = url;
   }
@@ -1580,7 +1581,7 @@ bind("start", () => {
   if (!$("intrinsics").hidden && values.some(Boolean)) {
     if (values.some((x) => !x) || +values[0] <= 0 || +values[1] <= 0) {
       $("intrinsics").open = true;
-      $("advice").textContent = "请完整填写内参，焦距必须为正。";
+      $("advice").textContent = uiText("请完整填写内参，焦距必须为正。");
       return;
     }
     opt.camera = values.map(Number);
@@ -1624,14 +1625,14 @@ divider.onkeydown = (e) => {
 };
 function rackSources() {
   for (const [id, mark, label] of [
-    ["gestureDemo", "nodes", "手势"],
-    ["videoDemo", "cam", "视频"],
-    [$("graspLibrary").hidden ? "objectDemo" : "graspLibrary", "contact", "手物"],
-    ["clip", "orbit", "多机位"],
+    ["gestureDemo", "nodes", uiText("手势")],
+    ["videoDemo", "cam", uiText("视频")],
+    [$("graspLibrary").hidden ? "objectDemo" : "graspLibrary", "contact", uiText("手物")],
+    ["clip", "orbit", uiText("多机位")],
   ]) {
     if ($(id).hidden) continue;
     const b = document.createElement("button");
-    b.title = id === "graspLibrary" ? "手物抓握回放" : $(id).innerText.trim();
+    b.title = id === "graspLibrary" ? uiText("手物抓握回放") : $(id).innerText.trim();
     b.dataset.source = id;
     b.innerHTML = icon(mark) + label;
     b.onclick = () => id === "graspLibrary" ? $("examples").click() : $(id).click();
@@ -1643,23 +1644,37 @@ function rackSources() {
 async function init() {
   setBusy(true);
   info = await request("/info");
+  $("modelSetup").hidden = info.hands.length > 0;
+  $("tryPoints").hidden = !info.hands.includes("right");
+  $("start").disabled = !info.hands.length;
+  if (info.hands.length === 1) $("hand").value = info.hands[0];
+  bind("tryPoints", async () => {
+    try {
+      const res = await fetch("/format");
+      if (!res.ok) throw Error(uiText("读取结果失败"));
+      choose(new File([await res.blob()], "hand.json", {type:"application/json"}));
+      $("hand").value = "right";
+    } catch (e) {
+      $("advice").textContent = e.message;
+    }
+  });
   for (const [key,label] of Object.entries(info.videoPredictors || {}))
     $("videoPredictor").add(new Option(label,key));
   if (info.rgb) $("videoPredictor").add(new Option("RTMPose · 2D","rtmpose"));
   const hasVideo = $("videoPredictor").options.length > 0;
   if (info.hands?.length === 0) {
-    $("advice").textContent = "请设置 MANO_DIR 指向授权模型目录并重启工作台。可先下载二维点示例查看格式。";
+    $("advice").textContent = uiText("未找到 MANO。请在终端运行 manoify models use mano 授权模型目录，再重启工作台。已设置的 MANO_DIR 优先。");
   } else if (!hasVideo && !info.predictors?.length) {
-    $("advice").textContent = "可导入 JSON、NPZ 或 OBJ。使用照片或视频时请先配置预测模型。";
+    $("advice").textContent = uiText("可导入 JSON、NPZ 或 OBJ。使用照片或视频时请先配置预测模型。");
   }
   if (info.gestureSample && info.videoTracking && hasVideo) {
     $("gestureDemo").hidden = false;
     bind("gestureDemo", async () => {
       $("library").close();
-      setBusy(true, "读取手势近景");
+      setBusy(true, uiText("读取手势近景"));
       try {
         const res = await fetch("/gesture-sample");
-        if (!res.ok) throw Error("读取手势视频失败");
+        if (!res.ok) throw Error(uiText("读取手势视频失败"));
         const file = new File([await res.blob()], "Dance_9465182.mp4", { type: "video/mp4" });
         $("upload").showModal();
         choose(file);
@@ -1672,19 +1687,19 @@ async function init() {
     });
   }
   if (info.rgb) $("predictor").add(new Option("RTMPose · 2D", "rtmpose"));
-  const labels = {hamer:"HaMeR", wilor:"WiLoR", mobrecon:"MobRecon", graphormer:"Mesh Graphormer", a2j:"A2J-Transformer+ · 3D 关节"};
+  const labels = {hamer:"HaMeR", wilor:"WiLoR", mobrecon:"MobRecon", graphormer:"Mesh Graphormer", a2j:uiText("A2J-Transformer+ · 3D 关节")};
   for (const key of info.predictors || []) $("predictor").add(new Option(labels[key], key));
   for (const key of info.detectors || [])
     $("detector").add(new Option(key === "mediapipe" ? "MediaPipe" : "WiLoR", key));
   $("gpu").textContent = "MANO · " + info.device.replace("NVIDIA GeForce ", "");
-  $("gpu").title = info.devicePolicy ? "工作台设备策略 " + info.devicePolicy + "，各阶段设备见检查面板" : "MANO 求解设备";
-  for (const i of info.rgb ? info.samples : []) {
+  $("gpu").title = info.devicePolicy ? uiText("工作台设备策略 ") + info.devicePolicy + uiText("，各阶段设备见检查面板") : uiText("MANO 求解设备");
+  for (const i of info.rgb && info.hands.includes("right") ? info.samples : []) {
     const btn = document.createElement("button");
     btn.innerHTML =
       '<img src="/sample?id=' +
       i +
-      '" alt="单手示例">' +
-      ["手背 · 展开", "掌心 · 展开", "手物交互", "指尖弯曲"][i];
+      '" alt=uiText("单手示例")>' +
+      [uiText("手背 · 展开"), uiText("掌心 · 展开"), uiText("手物交互"), uiText("指尖弯曲")][i];
     btn.onclick = () => {
       $("library").close();
       sample(i);
@@ -1710,7 +1725,7 @@ async function init() {
   }
   if (info.videoTracking) {
     for (const key of info.detectors || []) {
-      $("tracking").add(new Option(key === "wilor" ? "WiLoR 自动跟踪" : "MediaPipe 自动跟踪", key));
+      $("tracking").add(new Option(key === "wilor" ? uiText("WiLoR 自动跟踪") : uiText("MediaPipe 自动跟踪"), key));
     }
     $("tracking").value = info.detectors.includes("wilor") ? "wilor" : info.detectors[0] || "fixed";
   }
@@ -1718,10 +1733,10 @@ async function init() {
     $("videoDemo").hidden = false;
     async function exampleVideo() {
       $("library").close();
-      setBusy(true, "读取示例视频");
+      setBusy(true, uiText("读取示例视频"));
       try {
         const res = await fetch("/video-sample");
-        if (!res.ok) throw Error("本地示例视频无法读取");
+        if (!res.ok) throw Error(uiText("本地示例视频无法读取"));
         const file = new File([await res.blob()], "DexYCB_grasp.mp4", { type: "video/mp4" });
         setBusy(false);
         const predictor = $("videoPredictor").value;
@@ -1761,10 +1776,10 @@ async function init() {
     const image = new Image();
     image.alt = "";
     image.src = item.cover;
-    btn.append(image, document.createTextNode(item.label));
+    btn.append(image, document.createTextNode(uiText(item.label)));
     btn.onclick = () => replay(item);
     $("graspGallery").append(btn);
-    $("graspSwitch").add(new Option(item.label, item.key));
+    $("graspSwitch").add(new Option(uiText(item.label), item.key));
   }
   $("graspSwitch").onchange = () => replay(gallery[$("graspSwitch").selectedIndex]);
   $("graspLibrary").hidden = !gallery.length;
@@ -1787,7 +1802,7 @@ async function init() {
   if (info.detectors?.includes("wilor")) $("detector").value = "wilor";
   if (location.hash === "#mediapipe" && info.detectors?.includes("mediapipe")) {
     $("detector").value = "mediapipe";
-    $("filename").textContent = "请导入本地输入";
+    $("filename").textContent = uiText("请导入本地输入");
     $("upload").showModal();
     if (info.samples.length) {
       const photo = await fetch("/sample?id=" + info.samples[0]);
@@ -1798,13 +1813,14 @@ async function init() {
       }
     }
   } else if (info.clip && location.hash === "#rig") $("clip").click();
-  else if (info.samples.length && info.rgb) sample(info.samples[0]);
+  else if (info.samples.length && info.rgb && info.hands.includes("right"))
+    sample(info.samples.includes(1) ? 1 : info.samples[0]);
   else {
-    $("filename").textContent = "请导入本地输入";
+    $("filename").textContent = uiText("请导入本地输入");
     $("upload").showModal();
   }
 }
 init().catch((e) => {
-  setBusy(false, "加载失败");
+  setBusy(false, uiText("加载失败"));
   toast(e.message);
 });

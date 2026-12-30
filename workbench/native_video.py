@@ -2,12 +2,12 @@
 
 import hashlib
 import os
-from pathlib import Path
 
 import numpy as np
 import torch
 
 from manoify.predictors import _load_inference_module, native_mano45, prepare_rgb
+from manoify.resources import locate
 from manoify.solver import _frame
 
 from . import devices, objects
@@ -30,9 +30,9 @@ MODES = {
 def configured():
     paths = {}
     for name in NAMES:
-        value = os.getenv("MANOIFY_" + name.upper())
-        if value and Path(value).is_file():
-            paths[name] = Path(value)
+        value = locate(name)
+        if value and value.is_file():
+            paths[name] = value
     return paths
 
 

@@ -12,7 +12,15 @@ Manoify turns hand observations into editable MANO annotations. Import keypoints
 
 ## Start here
 
-From the source root in a Python 3.10+ virtual environment, run the offline CPU example.
+Use a fresh Python 3.11 environment and choose one route from the repository root. To fit a photo, go straight to the third row.
+
+| Goal | Bring | Start |
+| --- | --- | --- |
+| Verify the install with a synthetic skeleton | Nothing | CPU example below |
+| Turn landmarks into a mesh | Licensed right-hand MANO | [Load the 2D example](docs/start.md#fit-landmarks) |
+| Annotate an RGB photo | MANO and a photo | [Set up RTMPose](#local-annotation-workbench) |
+
+**Weight-free example**
 
 ```bash
 python -m pip install .
@@ -51,18 +59,21 @@ See [automatic selection and explicit sources](docs/fitting.md#unified-predictio
 
 ## Local annotation workbench
 
-![A right palm from FreiHAND with RTMPose landmarks, the fitted MANO surface and a reprojection check](docs/assets/workbench.png)
+![A right palm from FreiHAND with RTMPose landmarks, the fitted MANO surface and a reprojection check](docs/assets/workbench-en.png)
 
 The **right palm** faces the camera, with the thumb on the right. The workbench runs RTMPose on the photo and fits MANO to 21 landmarks. Replay the fit, rotate the mesh to inspect the thumb, or export the annotation. [See the input and the DexYCB examples](docs/visualizations/README.md).
 
-Before launch, set `MANO_DIR` to the absolute path of your licensed MANO models. For the photo route, set `RTM_HAND` to the RTMPose ONNX model or archive. The gallery appears when local sample data are available. You can also import your own photo.
+Place a trusted `MANO_RIGHT.pkl` from the [MANO project](https://mano.is.tue.mpg.de/) in `models/`. Left hands require `MANO_LEFT.pkl`. The install command below fetches RTMPose Hand5 from OpenMMLab and checks its digest. [First run and offline setup](docs/start.md).
 
 ```bash
 python -m pip install ".[workbench]"
-manoify-workbench --open
+manoify models use mano ./models
+manoify models install rtmpose
+manoify models check mano rtmpose --side right
+manoify-workbench --lang en --open
 ```
 
-See [the setup guide](docs/workbench.md) for the Windows import check and model paths. The current source includes changes after the archived 0.9.0rc1 candidate.
+Choose **Import**, select a right-hand photo, box the wrist and fingertips and click **Fit**. Save an editable annotation with **Export → JSON**. To reproduce the screenshot, [register your FreiHAND evaluation ZIP](docs/visualizations/README.md).
 
 - **Video** — Track one hand. HaMeR and WiLoR, including AnyHand variants, supply wrist-relative poses. RTMPose supplies 2D landmarks for reprojection and estimated translation. Shared shape and temporal refinement are optional.
 - **Compute** — The workbench prefers CUDA when available. Set `MANOIFY_DEVICE=cpu` before launch to force CPU execution. The inspector shows the device for each model stage.
@@ -82,3 +93,5 @@ On 3,960 FreiHAND images, fitting the same augmented Graphormer predictions dire
 The fitting approach was inspired by [SMPLify](https://smplify.is.tue.mpg.de/) and [SMPLify-X](https://github.com/vchoutas/smplify-x). This implementation uses its own solver and a separately installed [smplx](https://github.com/vchoutas/smplx) backend for MANO.
 
 The original code and synthetic example in this repository use the [MIT License](LICENSE). External models, software and data retain their own licenses. [Workbench screenshots](docs/visualizations/README.md#image-credits) contain dataset imagery under separate terms. No MANO files, dataset archives or learned weights are bundled. For research using MANO, cite Romero, Tzionas and Black, [Embodied Hands](https://mano.is.tue.mpg.de/), 2017.
+
+[Third-party notices](THIRD_PARTY_NOTICES.md) · [Cite this project](CITATION.cff) · [Contribute](CONTRIBUTING.md)

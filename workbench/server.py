@@ -289,6 +289,7 @@ class App(BaseHTTPRequestHandler):
             if path in (
                 "/index.html",
                 "/app.js",
+                "/language.js",
                 "/view.js",
                 "/review.js",
                 "/style.css",
@@ -497,9 +498,14 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8776)
     parser.add_argument("--open", action="store_true")
+    parser.add_argument("--lang", choices=("en", "zh"), default="zh", help="Browser language")
     args = parser.parse_args()
+    if not any((MODELS / f"MANO_{s}.pkl").is_file() for s in ("LEFT", "RIGHT")):
+        print(f"No MANO files in {MODELS}. Run: manoify models use mano /path/to/models")
     httpd = ThreadingHTTPServer(("127.0.0.1", args.port), App)
     url = f"http://127.0.0.1:{httpd.server_port}/"
+    if args.lang == "en":
+        url += "?lang=en"
     print("Manoify", url, flush=True)
     if args.open:
         webbrowser.open(url)

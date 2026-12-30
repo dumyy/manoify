@@ -19,18 +19,26 @@ python -c "import torch, cv2, onnxruntime, av"
 python examples/compare.py --out runs/comparison
 ```
 
-**wheel 安装**　请在源码目录以外运行，避免同名目录遮住已安装的示例模块。　原 0.9.0rc1 封板包早于视频原生 MANO 和手物接触功能。试用这两项请使用当前源码安装。
+**wheel 安装**　请在源码目录以外运行，避免同名目录遮住已安装的示例模块。
 
 ```text
-python -m pip install "./manoify-0.9.0rc1-py3-none-any.whl[workbench]"
+python -m pip install "./manoify-0.9.0rc2-py3-none-any.whl[workbench]"
 python -m pip check
 python -c "import torch, cv2, onnxruntime, av"
 python -m manoify.examples.compare --out runs/comparison
 ```
 
-配置下列环境变量后运行 `manoify-workbench --open`。只需拟合关键点时配好 MANO_DIR 即可。从导入框下载二维点示例并重新导入，点击「开始拟合」，完成后选择「导出」。使用 WiLoR 的 TorchScript 检测器需要 torch.jit.load。工作台安装选项会选择 PyTorch 2.2 至 2.15，核心库仍可单独安装。
+**首次配置**　将 `./models` 替换为授权模型目录。首次使用只需登记一次。源码和安装后的命令共享登记记录。
 
-先按需设置环境变量，改动后重启服务。服务默认仅监听本机 127.0.0.1 的 8776 端口，另选端口可加 `--port 8780`。源码也支持 `python workbench/server.py --open`。仅使用可信来源且有使用权限的模型。应用不下载权重。
+```bash
+manoify models use mano ./models
+manoify models check mano --side right
+manoify-workbench --open
+```
+
+在「导入」里点「载入二维点示例」，再点「开始拟合」。导入自己的照片前运行 `manoify models install rtmpose` 并重启。更多路径见[首次使用](start.md#中文步骤)。
+
+工作台默认仅监听本机 127.0.0.1 的 8776 端口，另选端口可加 `--port 8780`。源码入口支持 `python workbench/server.py --open`。英文界面用 `--lang en` 或在地址末尾加 `?lang=en`。下列环境变量优先于登记记录。修改后重启。启动工作台本身不下载权重。
 
 | 变量 | 用途 |
 | --- | --- |

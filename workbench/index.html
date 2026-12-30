@@ -338,6 +338,13 @@
         ><button class="square" data-close data-icon="x"></button>
       </div>
       <div class="body">
+        <section id="modelSetup" hidden>
+          <b>配置右手或左手 MANO 模型</b>
+          <p>从 MANO 官网取得授权模型，将下方路径替换为包含 PKL 文件的目录。</p>
+          <code>manoify models use mano ./models</code>
+          <code>manoify models check mano</code>
+          <a href="https://mano.is.tue.mpg.de/" target="_blank" rel="noopener noreferrer">MANO 官网 ↗</a>
+        </section>
         <label id="zone"
           ><input
             id="file"
@@ -421,6 +428,7 @@
         </p>
         <div class="row">
           <a href="/format" id="template" download="hand.json">下载二维点示例</a
+          ><button id="tryPoints" hidden>载入二维点示例</button
           ><button class="primary" id="start" data-icon="play">开始拟合</button>
         </div>
       </div>

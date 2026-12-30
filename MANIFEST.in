@@ -1,5 +1,6 @@
 include ARCHITECTURE.md ARCHITECTURE.zh-CN.md
 include CHANGELOG.md
+include docs/assets/workbench-en.png docs/start.md THIRD_PARTY_NOTICES.md CONTRIBUTING.md CITATION.cff
 include README.zh-CN.md docs/workbench.md
 include docs/fitting.md docs/fitting.zh-CN.md docs/interaction-datasets.md
 include workbench/*.py workbench/*.js workbench/*.css workbench/*.html workbench/*.svg

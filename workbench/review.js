@@ -1,3 +1,4 @@
+import { uiText } from "./language.js";
 const $ = (id) => document.getElementById(id);
 const dialog = $("screening");
 const player = $("reviewPlayer");
@@ -5,12 +6,12 @@ const seek = $("movieSeek");
 const layout = $("movieLayout");
 const fill = $("movieFill");
 const kinds = {
-  fit: ["已拟合", "#197458"],
-  skip: ["未采样", "#9ca09a"],
-  miss: ["跟踪缺失", "#c23923"],
-  invalid: ["关键点无效", "#833a68"],
-  filled: ["插值", "#e5911e"],
-  held: ["保持", "#467bb5"],
+  fit: [uiText("已拟合"), "#197458"],
+  skip: [uiText("未采样"), "#9ca09a"],
+  miss: [uiText("跟踪缺失"), "#c23923"],
+  invalid: [uiText("关键点无效"), "#833a68"],
+  filled: [uiText("插值"), "#e5911e"],
+  held: [uiText("保持"), "#467bb5"],
 };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -25,7 +26,7 @@ export function review({ data, id, index, jump, request, icon, refine }) {
   let current = data.frames[index].index;
   let active, movie, raf, pending, objectURL;
   const native = data.kind === "3d";
-  layout.options[0].textContent = native ? "原片 / 网络原生 / 当前结果" : "原片 / 网格 / 叠加";
+  layout.options[0].textContent = native ? uiText("原片 / 网络原生 / 当前结果") : uiText("原片 / 网格 / 叠加");
   layout.options[1].disabled = native || !refine;
   layout.disabled = native;
   if (native || !refine) layout.value = "overlay";
@@ -73,14 +74,14 @@ export function review({ data, id, index, jump, request, icon, refine }) {
     }
     const note = document.createElement("span");
     note.textContent =
-      (timed ? "原片时间" : "估算时间") +
+      (timed ? uiText("原片时间") : uiText("估算时间")) +
       " · " +
       fps.toFixed(2) +
       " fps · " +
       states.length +
-      " 帧 · 每 " +
+      uiText(" 帧 · 每 ") +
       data.sequence.stride +
-      " 帧采样";
+      uiText(" 帧采样");
     legend.append(note);
   }
   const observer = new ResizeObserver(drawTrack);
@@ -90,12 +91,12 @@ export function review({ data, id, index, jump, request, icon, refine }) {
     const percent = 0.5 * (offsets[i] + offsets[i + 1]);
     seek.value = Math.round(100000 * percent);
     $("movieHead").style.left = 100 * percent + "%";
-    $("movieIndex").textContent = "源帧 " + i + " / " + last + "   ·   " + seconds[i].toFixed(3) + " s";
+    $("movieIndex").textContent = uiText("源帧 ") + i + " / " + last + "   ·   " + seconds[i].toFixed(3) + " s";
     const held = movie?.heldFrom?.[i];
     const label =
-      kinds[states[i]][0] + (movie?.filled[i] ? " · 插值" : held != null ? " · 保持帧 " + held : "");
+      kinds[states[i]][0] + (movie?.filled[i] ? uiText(" · 插值") : held != null ? uiText(" · 保持帧 ") + held : "");
     $("movieMark").textContent = label;
-    seek.setAttribute("aria-valuetext", "源帧 " + i + " " + label);
+    seek.setAttribute("aria-valuetext", uiText("源帧 ") + i + " " + label);
     $("movieEdit").disabled = !slots.has(i);
   }
   function position(i) {
@@ -203,11 +204,11 @@ export function review({ data, id, index, jump, request, icon, refine }) {
     $("saveMovie").disabled = $("moviePlay").disabled = true;
     $("movieWait").hidden = $("movieProgress").hidden = false;
     $("movieProgress").removeAttribute("value");
-    $("movieState").textContent = "准备原片";
+    $("movieState").textContent = uiText("准备原片");
     $("movieInfo").textContent =
       fill.value === "1"
-        ? "短间隔插值，长间隔与片尾保持上次拟合。首个有效帧前仅显示原片。"
-        : "网格保持至下次拟合。首个有效帧前仅显示原片。";
+        ? uiText("短间隔插值，长间隔与片尾保持上次拟合。首个有效帧前仅显示原片。")
+        : uiText("网格保持至下次拟合。首个有效帧前仅显示原片。");
     drawTrack();
     show(current);
     const key = layout.value + "/" + fill.value;
@@ -236,7 +237,7 @@ export function review({ data, id, index, jump, request, icon, refine }) {
         if (active !== token) return;
         pending = null;
         const response = await fetch("/review.mp4?" + query);
-        if (!response.ok) throw Error("读取 MP4 失败，请重新生成");
+        if (!response.ok) throw Error(uiText("读取 MP4 失败，请重新生成"));
         const blob = await response.blob();
         if (active !== token) return;
         cache.set(key, { ...status, blob });
@@ -244,24 +245,24 @@ export function review({ data, id, index, jump, request, icon, refine }) {
       movie = cache.get(key);
       objectURL = URL.createObjectURL(movie.blob);
       $("saveMovie").disabled = false;
-      const names = native ? ["原生", "当前"] : movie.metrics.length === 1 ? ["拟合"] : ["初始", "拟合", "精修"];
+      const names = native ? [uiText("原生"), uiText("当前")] : movie.metrics.length === 1 ? [uiText("拟合")] : [uiText("初始"), uiText("拟合"), uiText("精修")];
       $("movieInfo").textContent =
-        "仅统计 " +
+        uiText("仅统计 ") +
         slots.size +
-        " 个拟合帧　·　" +
+        uiText(" 个拟合帧　·　") +
         movie.metrics
           .map(
             ({ px, mm, shift }, i) =>
               names[i] +
               "  " +
-              (native ? "偏移 " + (shift.reduce((a,b)=>a+b,0)/shift.length).toFixed(2) + " mm" :
+              (native ? uiText("偏移 ") + (shift.reduce((a,b)=>a+b,0)/shift.length).toFixed(2) + " mm" :
                 (px.reduce((a, b) => a + b, 0) / px.length).toFixed(2) + " px") +
-              "  /  穿插 " +
+              uiText("  /  穿插 ") +
               mm.filter((v) => v > 0.01).length +
-              " 帧",
+              uiText(" 帧"),
           )
           .join("　　") +
-        "　·　插值、保持和对照精修不写入标注";
+        uiText("　·　插值、保持和对照精修不写入标注");
       drawTrack();
       show(current);
       player.onloadeddata = () => {
@@ -272,7 +273,7 @@ export function review({ data, id, index, jump, request, icon, refine }) {
         position(current);
       };
       player.onerror = () => {
-        if (active === token && objectURL) failure(Error("浏览器无法播放 H.264，请导出 MP4 查看"));
+        if (active === token && objectURL) failure(Error(uiText("浏览器无法播放 H.264，请导出 MP4 查看")));
       };
       player.src = objectURL;
     } catch (e) {

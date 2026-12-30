@@ -1,6 +1,5 @@
 """Single-hand RGB inference. No model downloads or upstream training imports."""
 
-import os
 import zipfile
 from pathlib import Path
 
@@ -8,6 +7,7 @@ import numpy as np
 import torch
 
 from .models import Mano
+from .resources import locate
 
 SHAPES = {
     "hamer": (256, 192),
@@ -213,8 +213,7 @@ def prepare_rgb(name, rgb, *, box=None, side="right"):
 def model_path(name):
     if name not in NAMES:
         raise ValueError(f"Unknown predictor {name!r}. Choose from {NAMES}")
-    value = os.getenv("RTM_HAND" if name == "rtmpose" else "MANOIFY_" + name.upper())
-    return Path(value) if value else None
+    return locate(name)
 
 
 def _rtm_session(path, *, cuda=False):

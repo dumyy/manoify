@@ -76,7 +76,18 @@ Each block uses the same upstream meshes throughout. All joint metrics here use 
 | Regress 21 joints and fit | 13.170 | 5.817 | 12.966 | 6.009 | 1.845 |
 | Fit 778 vertices directly | 13.281 | 5.817 | 13.040 | 5.972 | 0.960 |
 
-Preserve native MANO when available. For registered meshes, direct fitting preserved the input better on average. One direct fit increased PA-V by more than 1 mm. For joint-only inputs the 21-point path generates a complete mesh, with shape and twist remaining ambiguous.
+Preserve native MANO when available. For registered meshes, direct fitting preserved the input better on average. The historical FreiHAND PA columns above allow reflections. One direct fit increased PA-V by more than 1 mm under that convention. The [technical report](paper/Manoify.md) uses proper rotations for the paired experiment.
+
+Recomputing over the same 3,960 Mesh Graphormer predictions gives the following PA-MPVPE in mm. Two upstream surfaces changed under the reflection rule. The threshold counts are per image, relative to the upstream prediction.
+
+| Similarity alignment | Upstream | Mesh fit | Joint fit | Mesh fit worse by >1 mm |
+| --- | ---: | ---: | ---: | ---: |
+| Orthogonal, reflections allowed | 6.037039 | 5.972347 | 6.009228 | 1 |
+| Proper rotation only | 6.037489 | 5.972347 | 6.009228 | 0 |
+
+See [the evaluation guide](evaluation.md) for scoring your own predictions. This table uses historical prediction caches. The repository includes the protocol and aggregate values, without the frozen predictions.
+
+For joint-only inputs the 21-point path generates a complete mesh, with shape and twist remaining ambiguous.
 
 ## Coverage and additional observations
 

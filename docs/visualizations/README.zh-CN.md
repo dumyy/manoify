@@ -13,9 +13,17 @@
 | 示例库 → 手物回放 → 电钻 | 解码已保存的抓握结果 | DexYCB 手物特写、标注和标定物体 |
 | 示例库 → 电钻抓握 · 重新拟合 | 选择姿态来源与时序方案，从原片重算 | 视频、跟踪器、姿态模型，联合防滑还需接触模型和物体数据 |
 
-全新安装没有这些数据缓存。可在「导入」里选择自己的照片，用 `RTM_HAND` 指向 [RTMPose Hand5 压缩包](https://download.openmmlab.com/mmpose/v1/projects/rtmposev1/onnx_sdk/rtmpose-m_simcc-hand5_pt-aic-coco_210e-256x256-74fb594_20230320.zip)，设置手别和手框后点击「开始拟合」。已有示例目录可通过 `MANOIFY_LOCAL` 指定。工作台读取样本的代码见[照片和同步序列](../../workbench/engine.py)与[抓握回放](../../workbench/server.py)。
+按照[照片安装步骤](../../README.zh-CN.md#本地标注工作台)配置右手 MANO 和 RTMPose。导入自己的照片无需示例数据。要复现首页截图，从 [FreiHAND 官网](https://lmb.informatik.uni-freiburg.de/resources/datasets/FreihandDataset.en.html)取得含 `evaluation_K.json` 和 `evaluation/rgb/` 的评测 ZIP，替换下面的路径。
 
-本机示例以 `MANOIFY_LOCAL` 为根目录。掌心照片来自 `metric/finish83/fh/ua/000768.npz` 中的 RGB 数组，工作台读取照片、内参和样本编号，重新预测二维点。同步序列来自 `metric/scale41/s07_01/`，电钻回放来自 `workbench/grasps/drill.npz` 和同名缩略图。这里列出的是缓存路径，原始数据集的目录结构不同。
+```bash
+manoify models use freihand ./FreiHAND_pub_v2_eval.zip
+manoify models check mano rtmpose freihand --side right
+manoify-workbench --open
+```
+
+工作台直接读取四张照片及对应内参，默认打开掌心。无需解压，也无需预先计算关键点。`manoify models forget freihand` 可以取消登记，原包保留。
+
+DexYCB 回放和多视角需要另备预处理数据。以 `MANOIFY_LOCAL` 为根目录，同步序列读取 `metric/scale41/s07_01/`，电钻回放读取 `workbench/grasps/drill.npz` 和同名缩略图。参见[同步输入](../../workbench/engine.py)与[抓握数据](../workbench.md#视频手物接触)。
 
 ## 单帧标注
 
@@ -23,7 +31,7 @@
 
 选择「掌心 · 展开」，完成后点击「正视」。照片为 FreiHAND `00000768`，右手的拇指在画面右侧。点击「关键点」查看无遮挡的照片，拖动三维视图检查手指弯曲。下方可以回放 Adam 的 180 步拟合。
 
-截图中的 0.83 px 是相对 RTMPose 观测的平均重投影残差。此工作台缓存把 224 × 224 的照片放大到 256 × 256，保留了原尺寸内参。请勿据此评估相机空间的绝对位置。使用原始数据时，请让内参与输入分辨率匹配。
+截图中的 0.72 px 是这次在 CPU 上对 224 × 224 原始照片计算的平均重投影残差，参照的是 RTMPose 观测。不同设备上数值可能有差别。旧的 256 × 256 本地缓存会同步缩放内参。
 
 ## 同步机位与时序
 

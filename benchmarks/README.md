@@ -1,5 +1,7 @@
 # Hand fitting benchmarks
 
+The [source tree](../README.md) and source distribution include these scripts. The wheel includes the evaluation library and a small synthetic example. From outside the checkout, run `python -m manoify.examples.compare --out runs/comparison`. Inspect `report.json` for coverage and errors. For dataset experiments and the full test suite, run commands from the source root. See [the reported results](../docs/benchmark.md#paired-conversion) for the two alignment conventions and the limits of reproducing historical runs.
+
 Start with the [dataset-independent protocol](../docs/evaluation.md). Run `python examples/compare.py` from the checkout after installation. For a local dataset, export one prediction archive per method using `--save-npz` or `manoify.evaluate.save_predictions`. Keep references separate until scoring. The older dataset-specific experiments below have their own sample selection and alignment rules.
 
 ## Screen MANO poses and meshes
